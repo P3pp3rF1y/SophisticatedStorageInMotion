@@ -36,6 +36,7 @@ import net.p3pp3rf1y.sophisticatedstorage.item.ShulkerBoxItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageContentsTooltip;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageLinkedStorageResolver;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.MovingStorageData;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModDataComponents;
@@ -110,6 +111,7 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 				itemConsumer.accept(createWithStorage(movingStorage.copy(),
 						WoodStorageBlockItem.setWoodType(new ItemStack(ModBlocks.NETHERITE_CHEST_ITEM.get()), WoodType.BAMBOO)));
 				itemConsumer.accept(createWithStorage(movingStorage.copy(), new ItemStack(ModBlocks.IRON_SHULKER_BOX_ITEM.get())));
+				itemConsumer.accept(createWithStorage(movingStorage.copy(), new ItemStack(ModBlocks.IRON_TANK_ITEM.get())));
 			});
 		}
 	}
@@ -126,6 +128,11 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag tooltipFlag) {
 		super.appendHoverText(stack, context, tooltip, tooltipFlag);
+		ItemStack inner = getStorageItem(stack);
+		if (inner.getItem() instanceof TankBlockItem tankItem) {
+			tankItem.appendHoverText(inner, context, tooltip, tooltipFlag);
+			return;
+		}
 		if (tooltipFlag.isAdvanced()) {
 			HolderLookup.Provider registries = context.registries();
 			if (registries != null && MovingStorageWrapper.hasContentsUuid(stack)) {
@@ -160,6 +167,9 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 	@Override
 	public Optional<TooltipComponent> getInventoryTooltip(ItemStack stack) {
 		ItemStack inner = getStorageItem(stack);
+		if (inner.getItem() instanceof TankBlockItem) {
+			return inner.getItem().getTooltipImage(inner);
+		}
 		if (StorageBlockEntity.hasLinkedStorageEndpoint(inner)) {
 			return Optional.of(new StorageContentsTooltip(inner,
 					StorageBlockEntity.getLinkedStorageEndpointData(inner).flatMap(
@@ -205,6 +215,9 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 
 	public ItemStack stash(ItemStack movingStorageStack, ItemStack stack, boolean simulate) {
 		ItemStack inner = getStorageItem(movingStorageStack);
+		if (inner.getItem() instanceof TankBlockItem) {
+			return stack;
+		}
 		if (inner.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
 			return StorageLinkedStorageResolver.resolveServerCanonicalHost(inner)
 					.map(host -> host.getInventoryForUpgradeProcessing().insertItem(stack, simulate)).orElse(stack);

@@ -24,6 +24,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.p3pp3rf1y.sophisticatedstorage.block.BarrelBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.ChestBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.client.render.BarrelBakedModelBase;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.IMovingStorageEntity;
@@ -37,6 +38,9 @@ public class StorageBlockRenderer {
 			StorageBlockEntity renderBlockEntity) {
 		BlockState state = renderBlockEntity.getBlockState();
 		Minecraft minecraft = Minecraft.getInstance();
+		if (renderBlockEntity instanceof TankBlockEntity) {
+			minecraft.getBlockRenderer().renderSingleBlock(state, poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
+		}
 		if (renderBlockEntity instanceof BarrelBlockEntity barrel) {
 			BlockRenderDispatcher blockRenderer = minecraft.getBlockRenderer();
 			BakedModel bakedModel = blockRenderer.getBlockModel(barrel.getBlockState());
@@ -115,7 +119,7 @@ public class StorageBlockRenderer {
 		float zOffset = -halftWidth * sideOffset;
 		double yOffset = renderBlockEntity instanceof ChestBlockEntity ? chestedHorse.getBbHeight() * 1.03f : chestedHorse.getBbHeight() * 1.01f;
 		poseStack.translate(xOffset, yOffset, zOffset);
-		if (!(renderBlockEntity instanceof ChestBlockEntity)) {
+		if (!(renderBlockEntity instanceof ChestBlockEntity) && !(renderBlockEntity instanceof TankBlockEntity)) {
 			poseStack.mulPose(Axis.XN.rotationDegrees(90));
 		}
 		poseStack.translate(-0.5, -0.5, -0.5);

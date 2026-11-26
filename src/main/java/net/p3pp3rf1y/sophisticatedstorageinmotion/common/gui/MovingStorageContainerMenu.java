@@ -25,6 +25,7 @@ import net.p3pp3rf1y.sophisticatedcore.linkedstorage.ILinkedStorageVirtualHost;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageEndpointData;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageGroupManager;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageGroupsSavedData;
+import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageHostDescriptor;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageHostFactories;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageSettingsPayload;
 import net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay.ItemDisplaySettingsCategory;
@@ -151,6 +152,10 @@ public class MovingStorageContainerMenu<T extends Entity & IMovingStorageEntity>
 		ResourceLocation factoryId = buffer.readResourceLocation();
 		CompoundTag virtualCarrier = Objects.requireNonNull(buffer.readNbt());
 		ClientLinkedStorageContents.updateContents(groupId, revision, contents, groupName, inventorySlots, upgradeSlots, columnsTaken);
+		CompoundTag descriptor = new CompoundTag();
+		descriptor.putString(LinkedStorageHostDescriptor.FACTORY_ID_TAG, factoryId.toString());
+		descriptor.put(LinkedStorageHostDescriptor.VIRTUAL_CARRIER_TAG, virtualCarrier.copy());
+		ClientLinkedStorageContents.updateHostDescriptor(groupId, descriptor);
 		if (factoryId.equals(StorageLinkedStorageHostWrapper.FACTORY_ID)) {
 			StorageLinkedStorageHostWrapper.applyClientSnapshotProfile(virtualCarrier, groupName, inventorySlots, upgradeSlots);
 		}

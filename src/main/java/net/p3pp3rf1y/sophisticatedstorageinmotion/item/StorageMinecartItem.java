@@ -29,6 +29,9 @@ public class StorageMinecartItem extends MovingStorageItem {
 		private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
 
 		public ItemStack execute(BlockSource blockSource, ItemStack stack) {
+			if (!EntityStorageHolder.canInstall(getStorageItem(stack))) {
+				return stack;
+			}
 			Direction direction = blockSource.state().getValue(DispenserBlock.FACING);
 			ServerLevel serverlevel = blockSource.level();
 			BlockPos blockpos = blockSource.pos().relative(direction);
@@ -82,6 +85,9 @@ public class StorageMinecartItem extends MovingStorageItem {
 			return InteractionResult.FAIL;
 		} else {
 			ItemStack stack = context.getItemInHand();
+			if (!EntityStorageHolder.canInstall(getStorageItem(stack))) {
+				return InteractionResult.FAIL;
+			}
 			if (level instanceof ServerLevel serverlevel) {
 				RailShape railshape = blockstate.getBlock() instanceof BaseRailBlock baseRailBlock
 						? baseRailBlock.getRailDirection(blockstate, level, blockpos, null)
