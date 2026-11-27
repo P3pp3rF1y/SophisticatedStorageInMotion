@@ -52,6 +52,9 @@ public class StorageBoatItem extends MovingStorageItem {
 		private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
 
 		public ItemStack execute(BlockSource source, ItemStack stack) {
+			if (!EntityStorageHolder.canInstall(getStorageItem(stack))) {
+				return stack;
+			}
 			Direction direction = source.state().getValue(DispenserBlock.FACING);
 			Level level = source.level();
 			double halfWidth = 0.5625D + ModEntities.STORAGE_BOAT.get().getWidth() / 2D;
@@ -121,6 +124,9 @@ public class StorageBoatItem extends MovingStorageItem {
 
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack itemstack = player.getItemInHand(hand);
+		if (!EntityStorageHolder.canInstall(getStorageItem(itemstack))) {
+			return InteractionResult.FAIL;
+		}
 		HitResult hitresult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
 		if (hitresult.getType() == HitResult.Type.MISS) {
 			return InteractionResult.PASS;

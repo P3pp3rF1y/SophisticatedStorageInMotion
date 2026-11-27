@@ -20,6 +20,7 @@ import net.p3pp3rf1y.sophisticatedstorage.entity.StorageHolderBase;
 import net.p3pp3rf1y.sophisticatedstorage.entity.StorageHolderTierUpgradeHandler;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageTierUpgradeItem;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.IMovingStorageEntity;
@@ -38,6 +39,14 @@ public class TierUpgradeHandler {
 		Player player = event.getEntity();
 		ItemStack itemInHand = player.getItemInHand(event.getHand());
 		if (!(itemInHand.getItem() instanceof StorageTierUpgradeItem tierUpgradeItem)) {
+			return;
+		}
+		if (event.getTarget() instanceof IMovingStorageEntity moving && moving.getStorageItem().getItem() instanceof TankBlockItem) {
+			InteractionResult result = StorageHolderTierUpgradeHandler.upgrade(player, moving.getStorageHolder(), itemInHand, tierUpgradeItem);
+			if (result != InteractionResult.PASS) {
+				event.setCanceled(true);
+				event.setCancellationResult(result);
+			}
 			return;
 		}
 

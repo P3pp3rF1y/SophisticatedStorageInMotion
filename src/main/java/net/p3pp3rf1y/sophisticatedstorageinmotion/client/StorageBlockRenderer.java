@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.p3pp3rf1y.sophisticatedstorage.block.BarrelBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.ChestBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.client.render.BarrelBlockStateModelBase;
 import net.p3pp3rf1y.sophisticatedstorage.client.render.RenderHelper;
 import org.jspecify.annotations.Nullable;
@@ -43,10 +44,10 @@ public class StorageBlockRenderer {
 			StorageBlockEntity renderBlockEntity) {
 		Minecraft minecraft = Minecraft.getInstance();
 		BlockState state = renderBlockEntity.getBlockState();
-		if (renderBlockEntity instanceof BarrelBlockEntity barrel && minecraft.level != null) {
+		if ((renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof TankBlockEntity) && minecraft.level != null) {
 			BlockStateModelSet blockModelSet = minecraft.getModelManager().getBlockStateModelSet();
 			BlockStateModel blockStateModel = blockModelSet.get(state);
-			if (blockStateModel instanceof BarrelBlockStateModelBase barrelModel) {
+			if (renderBlockEntity instanceof BarrelBlockEntity barrel && blockStateModel instanceof BarrelBlockStateModelBase barrelModel) {
 				barrelModel.setModelPropertiesFromBlockEntity(barrel);
 			}
 			StaticBlockEntityTintGetter wrappedLevel = new StaticBlockEntityTintGetter(minecraft.level, renderBlockEntity, packedLight);
@@ -183,7 +184,7 @@ public class StorageBlockRenderer {
 		float zOffset = -halfWidth * sideOffset;
 		double yOffset = -entityRenderState.boundingBoxHeight * 0.379f;
 		poseStack.translate(xOffset, yOffset, zOffset);
-		if (!(renderBlockEntity instanceof ChestBlockEntity)) {
+		if (!(renderBlockEntity instanceof ChestBlockEntity) && !(renderBlockEntity instanceof TankBlockEntity)) {
 			poseStack.mulPose(Axis.XN.rotationDegrees(90));
 		}
 		poseStack.translate(-0.5, -0.5, -0.5);

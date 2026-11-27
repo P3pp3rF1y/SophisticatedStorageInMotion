@@ -20,6 +20,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ContainerContents;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.EnderLinkerItem;
@@ -58,6 +61,18 @@ public class CommonEventHandler {
 		eventBus.addListener(CommonEventHandler::onPaintbrushInteract);
 		eventBus.addListener(CommonEventHandler::onStorageUpgradeInteract);
 		eventBus.addListener(CommonEventHandler::onEnderLinkerInteract);
+		eventBus.addListener(CommonEventHandler::onTankContainerInteract);
+	}
+
+	private static void onTankContainerInteract(PlayerInteractEvent.EntityInteract event) {
+		if (!event.getLevel().isClientSide() && event.getTarget() instanceof IMovingStorageEntity moving
+				&& moving.getStorageItem().getItem() instanceof TankBlockItem && !moving.getStorageHolder().isPacked()) {
+			ResourceHandler<FluidResource> handler = moving.getStorageHolder().getExternalFluidHandler(null);
+			if (handler != null && FluidUtil.interactWithFluidHandler(event.getEntity(), event.getHand(), event.getTarget().blockPosition(), handler)) {
+				event.setCanceled(true);
+				event.setCancellationResult(InteractionResult.SUCCESS);
+			}
+		}
 	}
 
 	private static void onEnderLinkerInteract(PlayerInteractEvent.EntityInteract event) {

@@ -145,6 +145,10 @@ public class MovingStorageContainerMenu<T extends Entity & IMovingStorageEntity>
 		if (virtualCarrier == null)
 			return entityId;
 		ClientLinkedStorageContents.updateContents(groupId, revision, contents, groupName, inventorySlots, upgradeSlots, columnsTaken, sortBy);
+		CompoundTag descriptor = new CompoundTag();
+		descriptor.putString(LinkedStorageHostDescriptor.FACTORY_ID_TAG, factoryId.toString());
+		descriptor.put(LinkedStorageHostDescriptor.VIRTUAL_CARRIER_TAG, virtualCarrier.copy());
+		ClientLinkedStorageContents.updateHostDescriptor(groupId, descriptor);
 		if (factoryId.equals(StorageLinkedStorageHostWrapper.FACTORY_ID)) {
 			StorageLinkedStorageHostWrapper.applyClientSnapshotProfile(virtualCarrier, groupName, inventorySlots, upgradeSlots);
 		}

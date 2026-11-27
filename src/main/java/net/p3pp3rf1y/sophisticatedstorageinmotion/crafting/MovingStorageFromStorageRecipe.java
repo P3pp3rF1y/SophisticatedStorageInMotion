@@ -13,6 +13,7 @@ import net.p3pp3rf1y.sophisticatedcore.crafting.IWrapperRecipe;
 import net.p3pp3rf1y.sophisticatedcore.crafting.RecipeWrapperSerializer;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockBase;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModItems;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 
@@ -31,7 +32,7 @@ public class MovingStorageFromStorageRecipe extends CustomShapelessRecipe implem
 
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
-		return super.matches(input, level) && getStorage(input).map(c -> !WoodStorageBlockItem.isPacked(c)).orElse(false);
+		return super.matches(input, level) && getStorage(input).map(c -> !WoodStorageBlockItem.isPacked(c) && EntityStorageHolder.canInstall(c)).orElse(false);
 	}
 
 	@Override
@@ -51,6 +52,9 @@ public class MovingStorageFromStorageRecipe extends CustomShapelessRecipe implem
 
 	@Override
 	public ItemStack assemble(CraftingInput input) {
+		if (getStorage(input).filter(EntityStorageHolder::canInstall).isEmpty()) {
+			return ItemStack.EMPTY;
+		}
 		ItemStack movingStorageItem = super.assemble(input);
 		getStorage(input).ifPresent(storage -> MovingStorageItem.setStorageItem(movingStorageItem, storage));
 		return movingStorageItem;

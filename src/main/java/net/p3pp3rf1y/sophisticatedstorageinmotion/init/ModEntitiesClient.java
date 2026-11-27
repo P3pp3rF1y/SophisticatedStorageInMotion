@@ -9,6 +9,7 @@ import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingLimitedBarrel
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingLimitedBarrelSettingsScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageSettingsScreen;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingTankScreen;
 
 public class ModEntitiesClient {
 	public static void registerHandlers(IEventBus modBus) {
@@ -22,6 +23,7 @@ public class ModEntitiesClient {
 	}
 
 	private static void onMenuScreenRegister(RegisterMenuScreensEvent event) {
+		event.register(ModEntities.MOVING_TANK_CONTAINER_TYPE.get(), MovingTankScreen::new);
 		event.register(ModEntities.MOVING_STORAGE_CONTAINER_TYPE.get(), MovingStorageScreen::constructScreen);
 		event.register(ModEntities.MOVING_STORAGE_SETTINGS_CONTAINER_TYPE.get(), MovingStorageSettingsScreen::constructScreen);
 		event.register(ModEntities.MOVING_LIMITED_BARREL_CONTAINER_TYPE.get(), MovingLimitedBarrelScreen::new);

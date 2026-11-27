@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.properties.WoodType;
 import net.p3pp3rf1y.sophisticatedstorage.block.BarrelBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.ShulkerBoxBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageBoat;
 import org.joml.Quaternionf;
 
@@ -92,8 +93,8 @@ public class StorageBoatRenderer extends EntityRenderer<StorageBoat, BoatRenderS
 		poseStack.mulPose(Axis.YP.rotationDegrees(180));
 		poseStack.mulPose(Axis.XP.rotationDegrees(180));
 		poseStack.scale(6 / 7F, 6 / 7F, 6 / 7F);
-		poseStack.translate(-0.5F, 0,
-				(renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof ShulkerBoxBlockEntity ? 0 : 1 / 16F) + 0.02F);
+		poseStack.translate(-0.5F, 0, (renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof ShulkerBoxBlockEntity
+				|| renderBlockEntity instanceof TankBlockEntity ? 0 : 1 / 16F) + 0.02F);
 		StorageBlockRenderer.submitStorageBlock(renderState.partialTick, poseStack, submitNodeCollector, renderState.lightCoords, renderBlockEntity);
 		poseStack.popPose();
 

@@ -13,6 +13,8 @@ import net.p3pp3rf1y.sophisticatedcore.linkedstorage.*;
 import net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay.ItemDisplaySettingsCategory;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockBase;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageLinkedStorageHostWrapper;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankItemLinkedStorageEndpointAdapter;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 
 import java.util.Optional;
@@ -90,6 +92,11 @@ public final class MovingLinkedStorageEndpointAdapter implements ILinkedStorageE
 		LinkedStorageGroupManager manager = LinkedStorageGroupsSavedData.get(level).manager();
 		if (!manager.isPrimaryEndpoint(endpoint.groupId(), endpoint.endpointId())) {
 			return false;
+		}
+		if (storage.getItem() instanceof TankBlockItem) {
+			TankItemLinkedStorageEndpointAdapter.synchronizePrimaryCarrier(level, storage);
+			MovingStorageItem.setStorageItem(result, storage);
+			return true;
 		}
 		Optional<LinkedStorageHostDescriptor> descriptor = manager.getHostDescriptor(endpoint.groupId())
 				.filter(host -> host.factoryId().equals(StorageLinkedStorageHostWrapper.FACTORY_ID));
