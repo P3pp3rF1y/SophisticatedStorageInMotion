@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedstorage.client.render.RenderHelper;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.IMovingStorageEntity;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +27,7 @@ public abstract class MovingStorageItemRenderer<T extends Entity & IMovingStorag
 	public void submit(@Nullable D data, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, int packedOverlay, boolean hasFoil,
 			int color) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || data == null) {
+		if (mc.level == null || data == null || !EntityStorageHolder.canInstall(data.storageItem())) {
 			return;
 		}
 
