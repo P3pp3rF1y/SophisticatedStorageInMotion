@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.state.MinecartRenderState;
 import net.p3pp3rf1y.sophisticatedstorage.block.BarrelBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.ShulkerBoxBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart;
 
 import java.util.function.BiConsumer;
@@ -39,7 +40,8 @@ public class StorageMinecartRenderer extends AbstractMinecartRenderer<StorageMin
 
 		poseStack.pushPose();
 		double yOffset = 0;
-		if (renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof ShulkerBoxBlockEntity) {
+		if (renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof ShulkerBoxBlockEntity
+				|| renderBlockEntity instanceof TankBlockEntity) {
 			yOffset -= 2 / 16D;
 		}
 		poseStack.translate(0, yOffset, 0);
