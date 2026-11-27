@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Recipe;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.IRecipeViewerDisplayCatalog;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.IRecipeViewerDisplayContext;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.RecipeViewerDisplayCatalog;
@@ -20,11 +21,13 @@ import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.emi.EmiStorageGhostD
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.emi.comparison.EmiSubtypeInterpreter;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageSettingsScreen;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingTankScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.MovingStorageRecipeViewerDisplays;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModEntities;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.subtypes.SubtypeInterpreters.getAllSubtypeInterpreters;
 
@@ -51,11 +54,13 @@ public class StorageInMotionEmiPlugin implements EmiPlugin {
 			if (screen == null || screen.getUpgradeSettingsControl() == null) {
 				return;
 			}
-			screen.getUpgradeSlotsRectangle().ifPresent(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
-			screen.getUpgradeSettingsControl().getTabRectangles().forEach(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
-			screen.getSortButtonsRectangle().ifPresent(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
-			Rect2i horseControl = screen.getHorseControlRectangle();
-			consumer.accept(new Bounds(horseControl.getX(), horseControl.getY(), horseControl.getWidth(), horseControl.getHeight()));
+			addExclusionAreas(screen, screen.getHorseControlExclusionArea(), consumer);
+		});
+		registry.addExclusionArea(MovingTankScreen.class, (screen, consumer) -> {
+			if (screen == null || screen.getUpgradeSettingsControl() == null) {
+				return;
+			}
+			addExclusionAreas(screen, screen.getHorseControlExclusionArea(), consumer);
 		});
 		registry.addExclusionArea(MovingStorageSettingsScreen.class, (screen, consumer) -> {
 			if (screen == null) { // Due to how Emi collects the exclusion area this can be null
@@ -66,6 +71,13 @@ public class StorageInMotionEmiPlugin implements EmiPlugin {
 
 		registry.addDragDropHandler(MovingStorageScreen.class, new EmiStorageGhostDragDropHandler<>());
 		registry.addDragDropHandler(MovingStorageSettingsScreen.class, new EmiSettingsGhostDragDropHandler<>());
+	}
+
+	private static void addExclusionAreas(StorageScreenBase<?> screen, Optional<Rect2i> horseControl, Consumer<Bounds> consumer) {
+		screen.getUpgradeSlotsRectangle().ifPresent(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
+		screen.getUpgradeSettingsControl().getTabRectangles().forEach(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
+		screen.getSortButtonsRectangle().ifPresent(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
+		horseControl.ifPresent(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight())));
 	}
 
 	public void registerRecipes(EmiRegistry registry) {

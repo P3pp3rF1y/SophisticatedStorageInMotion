@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.IRecipeViewerDisplayCatalog;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.IRecipeViewerDisplayContext;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.RecipeViewerDisplayCatalog;
@@ -32,6 +33,7 @@ import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageSettingsScreen;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingTankScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingStorageContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.MovingStorageRecipeViewerDisplays;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
@@ -69,12 +71,13 @@ public class StorageInMotionJeiPlugin implements IModPlugin {
 		registration.addGuiContainerHandler(MovingStorageScreen.class, new IGuiContainerHandler<>() {
 			@Override
 			public List<Rect2i> getGuiExtraAreas(MovingStorageScreen gui) {
-				List<Rect2i> ret = new ArrayList<>();
-				gui.getUpgradeSlotsRectangle().ifPresent(ret::add);
-				ret.addAll(gui.getUpgradeSettingsControl().getTabRectangles());
-				gui.getSortButtonsRectangle().ifPresent(ret::add);
-				ret.add(gui.getHorseControlRectangle());
-				return ret;
+				return getExtraAreas(gui, gui.getHorseControlExclusionArea());
+			}
+		});
+		registration.addGuiContainerHandler(MovingTankScreen.class, new IGuiContainerHandler<>() {
+			@Override
+			public List<Rect2i> getGuiExtraAreas(MovingTankScreen gui) {
+				return getExtraAreas(gui, gui.getHorseControlExclusionArea());
 			}
 		});
 
@@ -87,6 +90,15 @@ public class StorageInMotionJeiPlugin implements IModPlugin {
 
 		registration.addGhostIngredientHandler(MovingStorageScreen.class, new JeiStorageGhostIngredientHandler<>());
 		registration.addGhostIngredientHandler(MovingStorageSettingsScreen.class, new JeiSettingsGhostIngredientHandler<>());
+	}
+
+	private static List<Rect2i> getExtraAreas(StorageScreenBase<?> gui, Optional<Rect2i> horseControl) {
+		List<Rect2i> areas = new ArrayList<>();
+		gui.getUpgradeSlotsRectangle().ifPresent(areas::add);
+		areas.addAll(gui.getUpgradeSettingsControl().getTabRectangles());
+		gui.getSortButtonsRectangle().ifPresent(areas::add);
+		horseControl.ifPresent(areas::add);
+		return areas;
 	}
 
 	private IRecipeViewerDisplayCatalog getCatalog() {

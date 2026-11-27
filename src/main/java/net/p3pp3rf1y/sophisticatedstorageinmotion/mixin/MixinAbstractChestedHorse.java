@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.p3pp3rf1y.sophisticatedcore.util.NBTHelper;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageWrapper;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.StorageInMotionTranslationHelper;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.IMovingStorageEntity;
@@ -80,7 +81,8 @@ public abstract class MixinAbstractChestedHorse extends AbstractHorse implements
 	@Inject(method = "mobInteract", at = @At("HEAD"), cancellable = true)
 	private void mobInteract(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (isTamed() && (stack.getItem() instanceof StorageBlockItem) && !hasStorageItem() && !hasChest()) {
+		if (isTamed() && (stack.getItem() instanceof StorageBlockItem || stack.getItem() instanceof TankBlockItem) && EntityStorageHolder.canInstall(stack)
+				&& !hasStorageItem() && !hasChest()) {
 			ItemStack stackCopy = stack.copyWithCount(1);
 			entityStorageHolder.setStorageItemFrom(stackCopy, true);
 			playChestEquipsSound();
@@ -133,7 +135,9 @@ public abstract class MixinAbstractChestedHorse extends AbstractHorse implements
 
 	@Override
 	public ItemStack getDropStack(ItemStack storageItem) {
-		NBTHelper.getUniqueId(storageItem, StorageWrapper.UUID_TAG).ifPresent(storageId -> MovingStorageData.moveToItemStorage(storageItem, storageId));
+		if (!(storageItem.getItem() instanceof TankBlockItem)) {
+			NBTHelper.getUniqueId(storageItem, StorageWrapper.UUID_TAG).ifPresent(storageId -> MovingStorageData.moveToItemStorage(storageItem, storageId));
+		}
 		return storageItem;
 	}
 

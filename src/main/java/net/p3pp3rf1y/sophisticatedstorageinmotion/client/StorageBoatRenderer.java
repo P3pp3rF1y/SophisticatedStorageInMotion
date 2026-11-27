@@ -12,6 +12,7 @@ import net.minecraft.world.entity.vehicle.Boat;
 import net.p3pp3rf1y.sophisticatedstorage.block.BarrelBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.ShulkerBoxBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageBoat;
 import org.joml.Quaternionf;
 
@@ -55,8 +56,8 @@ public class StorageBoatRenderer extends EntityRenderer<StorageBoat> {
 		poseStack.mulPose(Axis.XP.rotationDegrees(180));
 		poseStack.scale(6 / 7F, 6 / 7F, 6 / 7F);
 		StorageBlockEntity renderBlockEntity = storageBoat.getStorageHolder().getRenderBlockEntity();
-		poseStack.translate(-0.5F, 0,
-				(renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof ShulkerBoxBlockEntity ? 0 : 1 / 16F) + 0.02F);
+		poseStack.translate(-0.5F, 0, (renderBlockEntity instanceof BarrelBlockEntity || renderBlockEntity instanceof ShulkerBoxBlockEntity
+				|| renderBlockEntity instanceof TankBlockEntity ? 0 : 1 / 16F) + 0.02F);
 		StorageBlockRenderer.renderStorageBlock(partialTicks, poseStack, buffer, packedLight, renderBlockEntity);
 		poseStack.popPose();
 		boatRenderer.render(storageBoat, entityYaw, partialTicks, poseStack, buffer, packedLight);

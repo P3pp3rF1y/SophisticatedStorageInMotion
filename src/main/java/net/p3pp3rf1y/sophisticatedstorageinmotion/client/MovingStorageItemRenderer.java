@@ -9,7 +9,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.IMovingStorageEntity;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 
 import javax.annotation.Nullable;
 
@@ -25,7 +27,7 @@ public abstract class MovingStorageItemRenderer<T extends Entity & IMovingStorag
 			int packedOverlay) {
 		super.renderByItem(stack, displayContext, poseStack, buffer, packedLight, packedOverlay);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) {
+		if (mc.level == null || !EntityStorageHolder.canInstall(MovingStorageItem.getStorageItem(stack))) {
 			return;
 		}
 

@@ -27,6 +27,7 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.EnderLinkerItem;
 import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageService;
@@ -45,6 +46,7 @@ import net.p3pp3rf1y.sophisticatedstorage.item.PackingTapeItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.PaintbrushItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.ShulkerBoxItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.IMovingStorageEntity;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.MovingLinkedStorageEndpointAdapter;
@@ -71,6 +73,18 @@ public class CommonEventHandler {
 		eventBus.addListener(CommonEventHandler::onPaintbrushInteract);
 		eventBus.addListener(CommonEventHandler::onStorageUpgradeInteract);
 		eventBus.addListener(CommonEventHandler::onEnderLinkerInteract);
+		eventBus.addListener(CommonEventHandler::onTankContainerInteract);
+	}
+
+	private static void onTankContainerInteract(PlayerInteractEvent.EntityInteract event) {
+		if (!event.getLevel().isClientSide() && event.getTarget() instanceof IMovingStorageEntity moving
+				&& moving.getStorageItem().getItem() instanceof TankBlockItem && !moving.getStorageHolder().isPacked()) {
+			IFluidHandler handler = moving.getStorageHolder().getExternalFluidHandler(null);
+			if (handler != null && FluidUtil.interactWithFluidHandler(event.getEntity(), event.getHand(), handler)) {
+				event.setCanceled(true);
+				event.setCancellationResult(InteractionResult.SUCCESS);
+			}
+		}
 	}
 
 	private static void onAttachHorseStorageCapabilities(AttachCapabilitiesEvent<Entity> event) {

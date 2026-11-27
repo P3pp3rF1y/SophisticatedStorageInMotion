@@ -12,6 +12,7 @@ import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCraftingDisplay;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Recipe;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.IRecipeViewerDisplayCatalog;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.IRecipeViewerDisplayContext;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.RecipeViewerDisplayCatalog;
@@ -23,6 +24,7 @@ import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.rei.ReiSettingsGhost
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.rei.ReiStorageGhostIngredientHandler;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageSettingsScreen;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingTankScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingStorageContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.MovingStorageRecipeViewerDisplays;
 
@@ -38,17 +40,20 @@ import static net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.co
 public class StorageInMotionReiClientPlugin implements REIClientPlugin {
 	@Override
 	public void registerExclusionZones(ExclusionZones zones) {
-		zones.register(MovingStorageScreen.class, screen -> {
-			List<Rect2i> ret = new ArrayList<>();
-			screen.getUpgradeSlotsRectangle().ifPresent(ret::add);
-			ret.addAll(screen.getUpgradeSettingsControl().getTabRectangles());
-			screen.getSortButtonsRectangle().ifPresent(ret::add);
-			ret.add(screen.getHorseControlRectangle());
-			return ret.stream().map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight())).toList();
-		});
+		zones.register(MovingStorageScreen.class, screen -> getExclusionAreas(screen, screen.getHorseControlExclusionArea()));
+		zones.register(MovingTankScreen.class, screen -> getExclusionAreas(screen, screen.getHorseControlExclusionArea()));
 
 		zones.register(MovingStorageSettingsScreen.class,
 				screen -> screen.getExtendedControlsRectangles().stream().map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight())).toList());
+	}
+
+	private static List<Rectangle> getExclusionAreas(StorageScreenBase<?> screen, Optional<Rect2i> horseControl) {
+		List<Rect2i> areas = new ArrayList<>();
+		screen.getUpgradeSlotsRectangle().ifPresent(areas::add);
+		areas.addAll(screen.getUpgradeSettingsControl().getTabRectangles());
+		screen.getSortButtonsRectangle().ifPresent(areas::add);
+		horseControl.ifPresent(areas::add);
+		return areas.stream().map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight())).toList();
 	}
 
 	@Override

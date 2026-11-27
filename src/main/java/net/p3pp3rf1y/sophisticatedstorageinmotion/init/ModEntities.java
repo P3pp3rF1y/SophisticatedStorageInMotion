@@ -13,6 +13,7 @@ import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingLimitedBarrel
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingLimitedBarrelSettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingStorageContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingStorageSettingsContainerMenu;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingTankEntityContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageBoat;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart;
 
@@ -34,6 +35,8 @@ public class ModEntities {
 
 	public static final RegistryObject<MenuType<MovingStorageContainerMenu<?>>> MOVING_STORAGE_CONTAINER_TYPE = MENU_TYPES.register("moving_storage",
 			() -> IForgeMenuType.create(MovingStorageContainerMenu::fromBuffer));
+	public static final RegistryObject<MenuType<MovingTankEntityContainerMenu>> MOVING_TANK_CONTAINER_TYPE = MENU_TYPES.register("moving_tank",
+			() -> IForgeMenuType.create(MovingTankEntityContainerMenu::fromBuffer));
 
 	public static final RegistryObject<MenuType<MovingStorageSettingsContainerMenu>> MOVING_STORAGE_SETTINGS_CONTAINER_TYPE = MENU_TYPES
 			.register("moving_storage_settings", () -> IForgeMenuType.create(MovingStorageSettingsContainerMenu::fromBuffer));

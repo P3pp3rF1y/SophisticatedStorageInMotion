@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageItemClient;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 
 import javax.annotation.Nullable;
 
@@ -13,6 +14,9 @@ public class MovingStorageItemClient {
 	@Nullable
 	public static TooltipComponent getTooltipImage(ItemStack stack) {
 		ItemStack inner = MovingStorageItem.getStorageItem(stack);
+		if (inner.getItem() instanceof TankBlockItem) {
+			return inner.getItem().getTooltipImage(inner).orElse(null);
+		}
 		if (StorageBlockEntity.hasLinkedStorageEndpoint(inner)) {
 			return StorageItemClient.getTooltipImage(inner, stack);
 		}

@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -39,13 +40,16 @@ import net.p3pp3rf1y.sophisticatedstorage.Config;
 import net.p3pp3rf1y.sophisticatedstorage.block.*;
 import net.p3pp3rf1y.sophisticatedstorage.client.gui.StorageTranslationHelper;
 import net.p3pp3rf1y.sophisticatedstorage.entity.MovingStorageWrapper;
+import net.p3pp3rf1y.sophisticatedstorage.entity.MovingTankLinkedStorageEndpointAdapter;
 import net.p3pp3rf1y.sophisticatedstorage.entity.StorageHolderBase;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModItems;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingLimitedBarrelContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingStorageContainerMenu;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingTankEntityContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.ItemNBTHelper;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.network.MovingStorageOpennessMessage;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.network.StorageInMotionPacketHandler;
@@ -61,6 +65,9 @@ import java.util.function.UnaryOperator;
 @SuppressWarnings("PMD.UnnecessaryImport")
 public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extends StorageHolderBase implements ILinkedStorageBlockEndpoint {
 	public static final String STORAGE_ITEM_TAG = "storageItem";
+	private static final MovingTankLinkedStorageEndpointAdapter TANK_LINKED_ENDPOINT_ADAPTER = new MovingTankLinkedStorageEndpointAdapter(
+			endpoint -> ((EntityStorageHolder<?>) endpoint).getInstalledStorageItem(),
+			(endpoint, stack) -> ((EntityStorageHolder<?>) endpoint).setStorageItem(stack));
 	private static final int AVERAGE_DROPPED_ITEM_ENTITY_STACK_SIZE = 20;
 	private final T entity;
 
@@ -80,7 +87,8 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Nullable
 	public IFluidHandler getExternalFluidHandler(@Nullable Direction side) {
-		if (!isLinkedStorageLinkCandidate() || !isLinkedStorage() || !(entity.level() instanceof ServerLevel)) {
+		if (!(entity.getStorageItem().getItem() instanceof TankBlockItem)
+				&& (!isLinkedStorageLinkCandidate() || !isLinkedStorage() || !(entity.level() instanceof ServerLevel))) {
 			return null;
 		}
 		IFluidHandler handler = getStorageWrapper().getFluidHandler().orElse(null);
@@ -102,7 +110,8 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Override
 	public boolean isLinkedStorageLinkCandidate() {
-		return entity.isAlive() && !isPacked() && entity.getStorageItem().getItem() instanceof StorageBlockItem;
+		return entity.isAlive() && !isPacked()
+				&& (entity.getStorageItem().getItem() instanceof StorageBlockItem || entity.getStorageItem().getItem() instanceof TankBlockItem);
 	}
 
 	@Nullable
@@ -113,7 +122,7 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Override
 	public ILinkedStorageEndpointAdapter<ILinkedStorageBlockEndpoint> getLinkedStorageBlockEndpointAdapter() {
-		return MovingLinkedStorageEndpointAdapter.INSTANCE;
+		return entity.getStorageItem().getItem() instanceof TankBlockItem ? TANK_LINKED_ENDPOINT_ADAPTER : MovingLinkedStorageEndpointAdapter.INSTANCE;
 	}
 
 	@Override
@@ -173,6 +182,9 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 	}
 
 	public void setStorageItemFrom(ItemStack storageItem, boolean setupDefaults) {
+		if (!canInstall(storageItem)) {
+			throw new IllegalArgumentException("In Motion only supports single-height tanks");
+		}
 		setStorageItem(storageItem);
 		if (setupDefaults && !isLinkedStorage() && MovingStorageWrapper.isLimitedBarrel(storageItem)) {
 			LimitedBarrelBlockEntity.setFixedSettings(getStorageWrapper(),
@@ -181,6 +193,10 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 							: getStorageWrapper().getInventoryHandler().getSlots());
 			LimitedBarrelBlock.setupDefaultSettings(getStorageWrapper());
 		}
+	}
+
+	public static boolean canInstall(ItemStack stack) {
+		return !(stack.getItem() instanceof TankBlockItem) || TankItemContents.height(stack) == 1;
 	}
 
 	public CompoundTag saveData() {
@@ -219,7 +235,9 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Override
 	public boolean isLocked(ItemStack stack) {
-		return NBTHelper.getBoolean(stack, LOCKED_TAG).orElse(false);
+		return stack.getItem() instanceof TankBlockItem
+				? TankItemContents.flag(stack, LOCKED_TAG, false)
+				: NBTHelper.getBoolean(stack, LOCKED_TAG).orElse(false);
 	}
 
 	@Nullable
@@ -254,6 +272,8 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 							blockItem.getBlock().defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
 				} else if (blockItem.getBlock() instanceof ShulkerBoxBlock) {
 					renderBlockEntity = new ShulkerBoxBlockEntity(BlockPos.ZERO, blockItem.getBlock().defaultBlockState());
+				} else if (blockItem.getBlock() instanceof TankBlock) {
+					renderBlockEntity = new TankBlockEntity(BlockPos.ZERO, blockItem.getBlock().defaultBlockState());
 				}
 			}
 
@@ -278,7 +298,7 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 			pack();
 		}
 		ItemStack storageItem = entity.getStorageItem();
-		if (!isLinkedStorage() && !isShulkerBox() && !isPacked(storageItem)) {
+		if (!isLinkedStorage() && !isShulkerBox() && !(storageItem.getItem() instanceof TankBlockItem) && !isPacked(storageItem)) {
 			dropAllItems();
 			ItemStack finalStorageItem = storageItem;
 			storageItem = NBTHelper.getUniqueId(storageItem, StorageWrapper.UUID_TAG).map(storageId -> {
@@ -301,7 +321,12 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Override
 	protected void setLocked(boolean locked) {
-		entity.getStorageItem().getOrCreateTag().putBoolean(LOCKED_TAG, locked);
+		ItemStack stack = entity.getStorageItem();
+		if (stack.getItem() instanceof TankBlockItem) {
+			TankItemContents.setFlag(stack, LOCKED_TAG, locked);
+		} else {
+			stack.getOrCreateTag().putBoolean(LOCKED_TAG, locked);
+		}
 	}
 
 	public boolean pack() {
@@ -359,7 +384,8 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	public boolean hurt(DamageSource source, float amount, BiFunction<DamageSource, Float, Boolean> superHurt) {
 		if (canBeHurtByWithFeedback(source) && superHurt.apply(source, amount)) {
-			if (!isLinkedStorage() && source.getEntity() instanceof Player player && player.getAbilities().instabuild && entity.isRemoved()) {
+			if (!isLinkedStorage() && !(entity.getStorageItem().getItem() instanceof TankBlockItem) && source.getEntity() instanceof Player player
+					&& player.getAbilities().instabuild && entity.isRemoved()) {
 				dropAllItems();
 			}
 			return true;
@@ -380,8 +406,14 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 		}
 	}
 
-	public MovingStorageContainerMenu<? extends Entity> createMenu(int id, Player pl) {
-		if (MovingStorageWrapper.isLimitedBarrel(entity.getStorageItem())) {
+	public Component getMenuDisplayName(Component fallback) {
+		return entity.getStorageItem().getItem() instanceof TankBlockItem ? fallback : super.getMenuDisplayName(fallback);
+	}
+
+	public AbstractContainerMenu createMenu(int id, Player pl) {
+		if (entity.getStorageItem().getItem() instanceof TankBlockItem) {
+			return new MovingTankEntityContainerMenu(id, pl, entity.getId());
+		} else if (MovingStorageWrapper.isLimitedBarrel(entity.getStorageItem())) {
 			return new MovingLimitedBarrelContainerMenu<>(id, pl, entity.getId());
 		} else {
 			return new MovingStorageContainerMenu<>(id, pl, entity.getId());
