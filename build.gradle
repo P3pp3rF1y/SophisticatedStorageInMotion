@@ -162,7 +162,6 @@ sourceSets.main.resources {
 }
 
 sourceSets.main.java {
-    exclude 'net/p3pp3rf1y/sophisticatedstorageinmotion/compat/recipeviewers/rei/**'
 }
 
 configurations {

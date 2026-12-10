@@ -26,18 +26,16 @@ public class AssembleRecipesMaker {
 
 	public static <T extends PropertyBasedSubtypeInterpreter> List<MovingStorageTierUpgradeDisplayRecipe> getGroupedShapelessCraftingRecipes(
 			Function<ItemStack, Optional<T>> getSubtypeInterpreter) {
-		return ClientRecipeHelper.transformAllRecipeHoldersOfTypeIntoMultiple(RecipeType.CRAFTING, MovingStorageFromStorageRecipe.class, recipeHolder -> {
-			MovingStorageTierUpgradeDisplayRecipe displayRecipe = createDisplayRecipe(recipeHolder, getSubtypeInterpreter);
-			return List.of(displayRecipe);
-		});
+		return ClientRecipeHelper.transformAllRecipeHoldersOfTypeIntoMultiple(RecipeType.CRAFTING, MovingStorageFromStorageRecipe.class,
+				recipeHolder -> createDisplayRecipe(recipeHolder, getSubtypeInterpreter).stream().toList());
 	}
 
-	private static <T extends MovingStorageFromStorageRecipe, U extends PropertyBasedSubtypeInterpreter> MovingStorageTierUpgradeDisplayRecipe createDisplayRecipe(
+	private static <T extends MovingStorageFromStorageRecipe, U extends PropertyBasedSubtypeInterpreter> Optional<MovingStorageTierUpgradeDisplayRecipe> createDisplayRecipe(
 			RecipeHolder<T> recipeHolder, Function<ItemStack, Optional<U>> getSubtypeInterpreter) {
 		T recipe = recipeHolder.value();
 		int storageIngredientIndex = -1;
 
-		List<Optional<Ingredient>> ingredients = new ArrayList<>(RecipeViewerRecipeHelper.getIngredients(recipe));
+		Collection<Optional<Ingredient>> ingredients = RecipeViewerRecipeHelper.getIngredients(recipe);
 		CraftingContainer craftingInventory = createCraftingInventory();
 
 		NonNullList<Ingredient> ingredientsTemplate = NonNullList.createWithCapacity(ingredients.size());
@@ -45,7 +43,7 @@ public class AssembleRecipesMaker {
 		int i = 0;
 		for (Optional<Ingredient> ingredient : ingredients) {
 			List<ItemStack> ingredientItems = getIngredientItems(ingredient);
-			if (!ingredientItems.isEmpty() && ingredientItems.getFirst().getItem() instanceof StorageBlockItem) {
+			if (storageIngredientIndex < 0 && ingredientItems.stream().anyMatch(MovingStorageFromStorageRecipe::isAssemblyStorage)) {
 				storageItems = expandStorageItems(ingredientItems);
 				storageIngredientIndex = i;
 				ingredientsTemplate.add(i, ClientRecipeHelper.emptyDisplayIngredient());
@@ -58,22 +56,25 @@ public class AssembleRecipesMaker {
 
 		Map<String, MovingStorageTierUpgradeVariantPair> variantPairs = new LinkedHashMap<>();
 		for (ItemStack storageItem : storageItems) {
-			NonNullList<Ingredient> ingredientsCopy = NonNullList.createWithCapacity(ingredientsTemplate.size());
-			ingredientsCopy.addAll(ingredientsTemplate);
-			ingredientsCopy.set(storageIngredientIndex, Ingredient.of(storageItem.getItem()));
 			craftingInventory.setItem(storageIngredientIndex, storageItem.copy());
 
 			ItemStack result = ClientRecipeHelper.assemble(recipe, craftingInventory.asCraftInput());
+			if (result.isEmpty()) {
+				continue;
+			}
 			MovingStorageTierUpgradeVariantPair pair = new MovingStorageTierUpgradeVariantPair(storageItem.copy(), result.copy());
 			variantPairs.putIfAbsent(getPairKey(pair, getSubtypeInterpreter), pair);
+		}
+		if (variantPairs.isEmpty()) {
+			return Optional.empty();
 		}
 
 		Identifier id = recipeHolder.id().identifier().withPath(path -> "assemble_moving_storage_grouped/" + path);
 		RecipeHolder<CraftingRecipe> displayRecipeHolder = new RecipeHolder<>(recipeHolder.id(),
 				new ShapelessRecipe(new Recipe.CommonInfo(true), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""),
 						ItemStackTemplate.fromNonEmptyStack(ClientRecipeHelper.getResultItem(recipe)), ingredientsTemplate));
-		return new MovingStorageTierUpgradeDisplayRecipe(id, displayRecipeHolder, true, 0, 0, ingredientsTemplate, storageIngredientIndex,
-				List.copyOf(variantPairs.values()));
+		return Optional.of(new MovingStorageTierUpgradeDisplayRecipe(id, displayRecipeHolder, true, 0, 0, ingredientsTemplate, storageIngredientIndex,
+				List.copyOf(variantPairs.values())));
 	}
 
 	private static CraftingContainer createCraftingInventory() {
@@ -100,16 +101,19 @@ public class AssembleRecipesMaker {
 		Set<Item> alreadyExpanded = new HashSet<>();
 
 		for (ItemStack item : items) {
-			if (!alreadyExpanded.add(item.getItem())) {
+			if (!MovingStorageFromStorageRecipe.isAssemblyStorage(item) || !alreadyExpanded.add(item.getItem())) {
 				continue;
 			}
 
 			if (item.getItem() instanceof StorageBlockItem storageBlockItem) {
 				storageBlockItem.addCreativeTabItems(storageItems::add);
 				addTintVariants(storageItems, storageBlockItem);
+			} else {
+				storageItems.add(item.copy());
 			}
 		}
 
+		storageItems.removeIf(item -> !MovingStorageFromStorageRecipe.isAssemblyStorage(item));
 		return storageItems;
 	}
 
