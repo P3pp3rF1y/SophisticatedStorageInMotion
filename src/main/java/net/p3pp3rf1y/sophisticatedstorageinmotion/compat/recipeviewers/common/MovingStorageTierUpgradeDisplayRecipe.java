@@ -15,6 +15,7 @@ import net.p3pp3rf1y.sophisticatedstorage.entity.MovingStorageWrapper;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.crafting.MovingStorageFromStorageRecipe;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.StorageBoatItem;
 
@@ -53,12 +54,15 @@ public record MovingStorageTierUpgradeDisplayRecipe(ResourceLocation id, RecipeH
 		}
 
 		ItemStack storage = MovingStorageItem.getStorageItem(stack);
+		if (!MovingStorageFromStorageRecipe.isAssemblyStorage(storage)) {
+			return Optional.empty();
+		}
 		return findByResultItem(stack).filter(pair -> ItemStack.isSameItem(pair.source(), storage))
 				.map(pair -> new MovingStorageTierUpgradeVariantPair(storage.copy(), stack.copy()));
 	}
 
 	public Optional<MovingStorageTierUpgradeVariantPair> findAssemblyUsageForSource(ItemStack stack) {
-		if (!(stack.getItem() instanceof StorageBlockItem)) {
+		if (!MovingStorageFromStorageRecipe.isAssemblyStorage(stack)) {
 			return Optional.empty();
 		}
 		Optional<MovingStorageTierUpgradeVariantPair> exactPair = findBySource(stack);
@@ -240,7 +244,7 @@ public record MovingStorageTierUpgradeDisplayRecipe(ResourceLocation id, RecipeH
 	}
 
 	private Optional<CraftingDisplayVariant> focusAssemblySource(CraftingDisplayVariant variant, ItemStack focusedInput) {
-		if (!(focusedInput.getItem() instanceof StorageBlockItem)) {
+		if (!MovingStorageFromStorageRecipe.isAssemblyStorage(focusedInput)) {
 			return Optional.empty();
 		}
 
@@ -267,6 +271,9 @@ public record MovingStorageTierUpgradeDisplayRecipe(ResourceLocation id, RecipeH
 		}
 
 		ItemStack focusedStorage = MovingStorageItem.getStorageItem(focusedOutput);
+		if (!MovingStorageFromStorageRecipe.isAssemblyStorage(focusedStorage)) {
+			return Optional.empty();
+		}
 		Optional<MovingStorageTierUpgradeVariantPair> templatePair = variantPairs.stream()
 				.filter(candidate -> movingStorageItemAndBoatTypeMatch(candidate.result(), focusedOutput))
 				.filter(candidate -> ItemStack.isSameItem(candidate.source(), focusedStorage)).findFirst();
