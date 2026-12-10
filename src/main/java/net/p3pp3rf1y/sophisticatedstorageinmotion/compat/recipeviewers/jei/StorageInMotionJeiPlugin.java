@@ -29,13 +29,13 @@ import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.jei.JeiSettingsGhost
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.jei.JeiStorageGhostIngredientHandler;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.jei.subtypes.JeiSubtypeInterpreter;
 import net.p3pp3rf1y.sophisticatedcore.util.RecipeHelper;
-import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingStorageSettingsScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.MovingTankScreen;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingStorageContainerMenu;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.MovingStorageRecipeViewerDisplays;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.crafting.MovingStorageFromStorageRecipe;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 
 import java.util.ArrayList;
@@ -128,7 +128,7 @@ public class StorageInMotionJeiPlugin implements IModPlugin {
 	}
 
 	private static boolean canShowMovingStorageUsagesFor(ItemStack stack) {
-		return stack.getItem() instanceof StorageBlockItem || stack.getItem() instanceof MovingStorageItem;
+		return MovingStorageFromStorageRecipe.isAssemblyStorage(stack) || stack.getItem() instanceof MovingStorageItem;
 	}
 
 	private static boolean canShowMovingStorageRecipesFor(ItemStack stack) {

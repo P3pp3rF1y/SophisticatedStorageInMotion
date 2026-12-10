@@ -3,7 +3,6 @@ package net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.LayeredRegistryAccess;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.RegistryLayer;
@@ -17,6 +16,7 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -30,12 +30,12 @@ import net.p3pp3rf1y.sophisticatedcore.SophisticatedCore;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.*;
 import net.p3pp3rf1y.sophisticatedcore.util.ColorHelper;
 import net.p3pp3rf1y.sophisticatedstorage.SophisticatedStorage;
+import net.p3pp3rf1y.sophisticatedstorage.block.TankItemContents;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.subtypes.MovingStorageSubtypeInterpreter;
-import net.p3pp3rf1y.sophisticatedstorageinmotion.crafting.MovingStorageFromStorageRecipe;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.crafting.MovingStorageTierUpgradeShapedRecipe;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.crafting.MovingStorageTierUpgradeShapelessRecipe;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModItems;
@@ -72,6 +72,90 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("recipeViewerRegression")
 class MovingStorageRecipeViewerDisplaySpecTest {
+	@Test
+	void getCraftingUsagesForPreservesTaggedAssemblySlotsForVehicles() {
+		IRecipeViewerDisplayCatalog catalog = createCatalog();
+
+		for (TaggedAssembly recipe : taggedAssemblies()) {
+			ItemStack vehicle = new ItemStack(recipe.vehicle());
+			String displayPath = "assemble_moving_storage_grouped/" + recipe.path();
+
+			CraftingDisplayView assembly = catalog.getCraftingUsagesFor(vehicle).stream().filter(view -> view.spec().id().getPath().equals(displayPath))
+					.findFirst().orElseThrow(() -> new AssertionError("Missing vehicle usage for " + displayPath));
+
+			assertEquals(2, assembly.spec().baseIngredients().size(), displayPath);
+			assertTrue(assembly.spec().baseIngredients().get(0).test(vehicle), displayPath);
+			assertTrue(assembly.spec().baseIngredients().get(1).isEmpty(), displayPath);
+			assertTrue(assembly.spec().replacedRecipeIds().stream().anyMatch(id -> id.getPath().equals(recipe.path())), displayPath);
+		}
+	}
+
+	@Test
+	void getCraftingUsagesForPreservesTankInTaggedAssembly() {
+		IRecipeViewerDisplayCatalog catalog = createCatalog();
+		ItemStack tank = new ItemStack(ModBlocks.GOLD_TANK_ITEM.get());
+		List<TaggedAssembly> assemblies = taggedAssemblies();
+
+		List<CraftingDisplayView> usages = catalog.getCraftingUsagesFor(tank);
+
+		for (TaggedAssembly recipe : assemblies) {
+			String displayPath = "assemble_moving_storage_grouped/" + recipe.path();
+			CraftingDisplayVariant usage = usages.stream().filter(view -> view.spec().id().getPath().equals(displayPath))
+					.flatMap(view -> view.variants().stream()).findFirst().orElseThrow(() -> new AssertionError("Missing tank usage for " + displayPath));
+			assertSameStack(tank, usage.inputs().get(1));
+			assertSameStack(tank, MovingStorageItem.getStorageItem(usage.firstOutput()));
+		}
+	}
+
+	private static List<TaggedAssembly> taggedAssemblies() {
+		return List.of(new TaggedAssembly("storage_minecart", Items.MINECART), new TaggedAssembly("oak_storage_boat", Items.OAK_BOAT),
+				new TaggedAssembly("bamboo_storage_raft", Items.BAMBOO_RAFT));
+	}
+
+	private record TaggedAssembly(String path, Item vehicle) {
+	}
+
+	@Test
+	void getCraftingUsagesForReturnsNoUsagesForAnUnrelatedItem() {
+		IRecipeViewerDisplayCatalog catalog = createCatalog();
+		ItemStack stick = new ItemStack(Items.STICK);
+
+		List<CraftingDisplayView> usages = catalog.getCraftingUsagesFor(stick);
+
+		assertTrue(usages.isEmpty());
+	}
+
+	@Test
+	void getCraftingUsagesForExcludesAssemblyForTallTanks() {
+		IRecipeViewerDisplayCatalog catalog = createCatalog();
+		ItemStack tallTank = new ItemStack(ModBlocks.GOLD_TANK_ITEM.get());
+		TankItemContents.height(tallTank, 2);
+
+		List<CraftingDisplayView> usages = catalog.getCraftingUsagesFor(tallTank);
+
+		assertTrue(usages.stream().noneMatch(MovingStorageRecipeViewerDisplaySpecTest::isAssembly));
+	}
+
+	@Test
+	void getCraftingRecipesForExcludesAssemblyForMinecartsWithTallTanks() {
+		IRecipeViewerDisplayCatalog catalog = createCatalog();
+		ItemStack tallTank = new ItemStack(ModBlocks.GOLD_TANK_ITEM.get());
+		TankItemContents.height(tallTank, 2);
+		ItemStack tank = new ItemStack(ModBlocks.GOLD_TANK_ITEM.get());
+		ItemStack minecartWithTallTank = catalog.getCraftingUsagesFor(tank).stream()
+				.filter(view -> view.spec().id().getPath().equals("assemble_moving_storage_grouped/storage_minecart")).flatMap(view -> view.variants().stream())
+				.findFirst().orElseThrow(() -> new AssertionError("Missing tank minecart assembly")).firstOutput().copy();
+		MovingStorageItem.setStorageItem(minecartWithTallTank, tallTank);
+
+		List<CraftingDisplayView> recipes = catalog.getCraftingRecipesFor(minecartWithTallTank);
+
+		assertTrue(recipes.stream().noneMatch(MovingStorageRecipeViewerDisplaySpecTest::isAssembly));
+	}
+
+	private static boolean isAssembly(CraftingDisplayView view) {
+		return view.spec().id().getPath().startsWith("assemble_moving_storage_grouped/");
+	}
+
 	@Test
 	void tintedBarrelUsageShowsAssemblyRecipeAndPreservesTintInResult() {
 		IRecipeViewerDisplayCatalog catalog = createCatalog();
@@ -234,8 +318,7 @@ class MovingStorageRecipeViewerDisplaySpecTest {
 				.thenAnswer(invocation -> {
 					RecipeType recipeType = invocation.getArgument(0);
 					Class recipeClass = invocation.getArgument(1);
-					return ClientRecipeHelper.transformAllRecipesOfTypeIntoMultiple(recipeManager, recipeType, recipeClass,
-							recipe -> invocation.<java.util.function.Function<Recipe, List>>getArgument(2).apply(normalizeRecipe(recipe, resources)));
+					return ClientRecipeHelper.transformAllRecipesOfTypeIntoMultiple(recipeManager, recipeType, recipeClass, invocation.getArgument(2));
 				});
 		clientRecipeHelper.when(() -> ClientRecipeHelper.assemble(Mockito.any(), Mockito.any()))
 				.thenAnswer(invocation -> assembleRecipe(invocation.getArgument(0), invocation.getArgument(1), resources));
@@ -263,19 +346,6 @@ class MovingStorageRecipeViewerDisplaySpecTest {
 			}
 		}
 		return ClientRecipeHelper.assemble(recipe, input, resources.registryLookup());
-	}
-
-	private static Recipe<?> normalizeRecipe(Recipe<?> recipe, TestRecipeResources.LoadedResources resources) {
-		if (recipe instanceof MovingStorageFromStorageRecipe movingStorageFromStorageRecipe) {
-			NonNullList<Ingredient> ingredients = NonNullList.createWithCapacity(movingStorageFromStorageRecipe.getIngredients().size());
-			for (Ingredient ingredient : movingStorageFromStorageRecipe.getIngredients()) {
-				ingredients.add(Ingredient.of(ingredient.getItems()));
-			}
-			ShapelessRecipe compose = new ShapelessRecipe(recipe.getId(), movingStorageFromStorageRecipe.getGroup(), CraftingBookCategory.MISC,
-					movingStorageFromStorageRecipe.getResultItem(resources.registryLookup()), ingredients);
-			return new MovingStorageFromStorageRecipe(compose);
-		}
-		return recipe;
 	}
 
 	private static ItemStack movingStorage(ItemStack storageStack, Boat.Type boatType) {

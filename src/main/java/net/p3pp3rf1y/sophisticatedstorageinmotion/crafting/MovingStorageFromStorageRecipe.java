@@ -33,7 +33,7 @@ public class MovingStorageFromStorageRecipe extends ShapelessRecipe implements I
 
 	@Override
 	public boolean matches(CraftingContainer input, Level level) {
-		return super.matches(input, level) && getStorage(input).map(c -> !WoodStorageBlockItem.isPacked(c) && EntityStorageHolder.canInstall(c)).orElse(false);
+		return super.matches(input, level) && getStorage(input).filter(MovingStorageFromStorageRecipe::isAssemblyStorage).isPresent();
 	}
 
 	@Override
@@ -44,11 +44,19 @@ public class MovingStorageFromStorageRecipe extends ShapelessRecipe implements I
 	private Optional<ItemStack> getStorage(CraftingContainer inv) {
 		for (int slot = 0; slot < inv.getContainerSize(); slot++) {
 			ItemStack slotStack = inv.getItem(slot);
-			if (slotStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof StorageBlockBase) {
+			if (isStorage(slotStack)) {
 				return Optional.of(slotStack);
 			}
 		}
 		return Optional.empty();
+	}
+
+	public static boolean isAssemblyStorage(ItemStack stack) {
+		return isStorage(stack) && !WoodStorageBlockItem.isPacked(stack) && EntityStorageHolder.canInstall(stack);
+	}
+
+	private static boolean isStorage(ItemStack stack) {
+		return stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof StorageBlockBase;
 	}
 
 	@Override

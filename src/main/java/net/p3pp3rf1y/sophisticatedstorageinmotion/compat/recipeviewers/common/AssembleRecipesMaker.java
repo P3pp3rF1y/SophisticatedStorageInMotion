@@ -26,13 +26,11 @@ public class AssembleRecipesMaker {
 
 	public static <T extends PropertyBasedSubtypeInterpreter> List<MovingStorageTierUpgradeDisplayRecipe> getGroupedShapelessCraftingRecipes(
 			Function<ItemStack, Optional<T>> getSubtypeInterpreter) {
-		return ClientRecipeHelper.transformAllRecipesOfTypeIntoMultiple(RecipeType.CRAFTING, MovingStorageFromStorageRecipe.class, recipe -> {
-			MovingStorageTierUpgradeDisplayRecipe displayRecipe = createDisplayRecipe(recipe, getSubtypeInterpreter);
-			return List.of(displayRecipe);
-		});
+		return ClientRecipeHelper.transformAllRecipesOfTypeIntoMultiple(RecipeType.CRAFTING, MovingStorageFromStorageRecipe.class,
+				recipe -> createDisplayRecipe(recipe, getSubtypeInterpreter).stream().toList());
 	}
 
-	private static <T extends MovingStorageFromStorageRecipe, U extends PropertyBasedSubtypeInterpreter> MovingStorageTierUpgradeDisplayRecipe createDisplayRecipe(
+	private static <T extends MovingStorageFromStorageRecipe, U extends PropertyBasedSubtypeInterpreter> Optional<MovingStorageTierUpgradeDisplayRecipe> createDisplayRecipe(
 			T recipe, Function<ItemStack, Optional<U>> getSubtypeInterpreter) {
 		int storageIngredientIndex = -1;
 
@@ -44,13 +42,13 @@ public class AssembleRecipesMaker {
 		int i = 0;
 		for (Ingredient ingredient : ingredients) {
 			ItemStack[] ingredientItems = ingredient.getItems();
-			if (ingredientItems.length > 0 && ingredientItems[0].getItem() instanceof StorageBlockItem) {
-				storageItems = expandStorageItems(ingredient.getItems());
+			if (storageIngredientIndex < 0 && Arrays.stream(ingredientItems).anyMatch(MovingStorageFromStorageRecipe::isAssemblyStorage)) {
+				storageItems = expandStorageItems(ingredientItems);
 				storageIngredientIndex = i;
 				ingredientsTemplate.add(i, Ingredient.EMPTY);
 			} else {
 				ingredientsTemplate.add(i, ingredient);
-				if (!ingredient.isEmpty()) {
+				if (ingredientItems.length > 0) {
 					craftingInventory.setItem(i, ingredientItems[0]);
 				}
 			}
@@ -59,21 +57,24 @@ public class AssembleRecipesMaker {
 
 		Map<String, MovingStorageTierUpgradeVariantPair> variantPairs = new LinkedHashMap<>();
 		for (ItemStack storageItem : storageItems) {
-			NonNullList<Ingredient> ingredientsCopy = NonNullList.createWithCapacity(ingredientsTemplate.size());
-			ingredientsCopy.addAll(ingredientsTemplate);
-			ingredientsCopy.set(storageIngredientIndex, Ingredient.of(storageItem));
 			craftingInventory.setItem(storageIngredientIndex, storageItem.copy());
 
 			ItemStack result = ClientRecipeHelper.assemble(recipe, craftingInventory);
+			if (result.isEmpty()) {
+				continue;
+			}
 			MovingStorageTierUpgradeVariantPair pair = new MovingStorageTierUpgradeVariantPair(storageItem.copy(), result.copy());
 			variantPairs.putIfAbsent(getPairKey(pair, getSubtypeInterpreter), pair);
+		}
+		if (variantPairs.isEmpty()) {
+			return Optional.empty();
 		}
 
 		ResourceLocation id = recipe.getId().withPath(path -> "assemble_moving_storage_grouped/" + path);
 		CraftingRecipe displayRecipe = new ShapelessRecipe(recipe.getId(), "", CraftingBookCategory.MISC, ClientRecipeHelper.getResultItem(recipe),
 				ingredientsTemplate);
-		return new MovingStorageTierUpgradeDisplayRecipe(id, displayRecipe, true, 0, 0, ingredientsTemplate, storageIngredientIndex,
-				List.copyOf(variantPairs.values()));
+		return Optional.of(new MovingStorageTierUpgradeDisplayRecipe(id, displayRecipe, true, 0, 0, ingredientsTemplate, storageIngredientIndex,
+				List.copyOf(variantPairs.values())));
 	}
 
 	private static CraftingContainer createCraftingInventory() {
@@ -100,16 +101,19 @@ public class AssembleRecipesMaker {
 		Set<Item> alreadyExpanded = new HashSet<>();
 
 		for (ItemStack item : items) {
-			if (!alreadyExpanded.add(item.getItem())) {
+			if (!MovingStorageFromStorageRecipe.isAssemblyStorage(item) || !alreadyExpanded.add(item.getItem())) {
 				continue;
 			}
 
 			if (item.getItem() instanceof StorageBlockItem storageBlockItem) {
 				storageBlockItem.addCreativeTabItems(storageItems::add);
 				addTintVariants(storageItems, storageBlockItem);
+			} else {
+				storageItems.add(item.copy());
 			}
 		}
 
+		storageItems.removeIf(item -> !MovingStorageFromStorageRecipe.isAssemblyStorage(item));
 		return storageItems;
 	}
 
