@@ -90,7 +90,7 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 
 	@Override
 	public void addCreativeTabItems(Consumer<ItemStack> itemConsumer) {
-		if (Config.COMMON.enabledItems.isItemEnabled(this)) {
+		if (Config.COMMON.disabledItems.isItemEnabled(this)) {
 			List<ItemStack> movingStorages = getBaseMovingStorageItems();
 			movingStorages.forEach(movingStorage -> {
 				itemConsumer.accept(
