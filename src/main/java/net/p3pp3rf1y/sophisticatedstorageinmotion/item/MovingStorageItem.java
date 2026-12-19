@@ -191,7 +191,8 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 			return StashResult.NO_SPACE;
 		}
 		if (getStorageItemType(storageStack).map(item -> item instanceof ShulkerBoxItem).orElse(false)) {
-			MovingStorageWrapper wrapper = getMovingStorageWrapper(storageStack);
+			MovingStorageWrapper wrapper = MovingStorageWrapper.fromStackForPreview(getStorageItem(storageStack), MovingStorageData::get,
+					() -> storageStack.getOrDefault(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.LOCKED, false));
 
 			try (Transaction tx = Transaction.openRoot()) {
 				if (wrapper.getInventoryForUpgradeProcessing().insert(ItemResource.of(stack), stack.getCount(), tx) == 0) {
