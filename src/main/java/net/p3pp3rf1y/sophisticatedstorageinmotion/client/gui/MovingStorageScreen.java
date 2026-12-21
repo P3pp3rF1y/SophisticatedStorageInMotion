@@ -57,7 +57,7 @@ public class MovingStorageScreen extends StorageScreenBase<MovingStorageContaine
 		super.extractBg(guiGraphics, partialTicks, mouseX, mouseY);
 		getMenu().getStorageEntity().ifPresent(entity -> {
 			if (entity instanceof AbstractChestedHorse horse) {
-				HorseInventoryPanel.render(guiGraphics, horse, getHorseControlRectangle(), mouseX, mouseY);
+				HorseInventoryPanel.render(guiGraphics, horse, getHorseControlRectangle());
 			}
 		});
 	}

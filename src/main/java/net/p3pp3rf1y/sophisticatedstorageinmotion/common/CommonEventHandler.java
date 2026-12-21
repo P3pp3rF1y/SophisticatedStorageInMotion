@@ -111,7 +111,7 @@ public class CommonEventHandler {
 			return;
 		}
 		BlockState state = blockItem.getBlock().defaultBlockState();
-		SoundEvent placeSound = state.getBlock().getSoundType(state, player.level(), BlockPos.ZERO, player).getPlaceSound();
+		SoundEvent placeSound = state.getSounds(player.level(), BlockPos.ZERO, player).placeSound().map(sound -> sound.value()).orElse(null);
 		if (PaintbrushItem.paint(player, itemInHand, movingStorage.getStorageHolder(), movingStorage.getStorageHolder().getStorageWrapper(),
 				event.getTarget().position(), Direction.UP, placeSound)) {
 			event.setCanceled(true);

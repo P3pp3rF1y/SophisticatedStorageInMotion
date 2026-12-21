@@ -7,11 +7,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
-import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.neoforged.neoforge.client.gui.HudLayer;
 import net.p3pp3rf1y.sophisticatedcore.util.InventoryHelper;
 import net.p3pp3rf1y.sophisticatedstorage.block.BarrelMaterial;
 import net.p3pp3rf1y.sophisticatedstorage.client.gui.StorageTranslationHelper;
@@ -71,7 +70,7 @@ public class PaintbrushMovingStorageOverlay {
 		}
 	}
 
-	public static final GuiLayer HUD_PAINTBRUSH_INFO = (guiGraphics, deltaTracker) -> {
+	public static final HudLayer HUD_PAINTBRUSH_INFO = guiGraphics -> {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() != null) {
 			if (!mc.gui.screen().isPauseScreen()) {
@@ -100,7 +99,7 @@ public class PaintbrushMovingStorageOverlay {
 					int i = font.width(missingItems);
 					int x = (guiGraphics.guiWidth() - i) / 2;
 					int y = guiGraphics.guiHeight() - 75 - 10;
-					guiGraphics.text(font, missingItems, x + 1, y, DyeColor.WHITE.getTextColor(), true);
+					guiGraphics.text(font, missingItems, x + 1, y, 0xFF_FFFFFF, true);
 
 					x = (guiGraphics.guiWidth() - itemRequirements.itemsMissing().size() * 18) / 2;
 					for (ItemStack missingItem : itemRequirements.itemsMissing()) {

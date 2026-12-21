@@ -413,8 +413,8 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Override
 	protected void openMenu(Player player) {
-		player.openMenu(new SophisticatedMenuProvider((w, p, pl) -> createMenu(w, pl), getMenuDisplayName(entity.getName()), false),
-				buffer -> MovingStorageContainerMenu.writeMenuData(buffer, player, entity.getId()));
+		player.openMenu(new SophisticatedMenuProvider((w, p, pl) -> createMenu(w, pl), getMenuDisplayName(entity.getName()), false,
+				buffer -> MovingStorageContainerMenu.writeMenuData(buffer, player, entity.getId())));
 	}
 
 	public AbstractContainerMenu createMenu(int id, Player pl) {

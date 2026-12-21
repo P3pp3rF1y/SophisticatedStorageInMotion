@@ -7,6 +7,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.CommonColors;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -24,7 +26,10 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedcore.Config;
 import net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem;
+import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.TranslationHelper;
+import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
+import net.p3pp3rf1y.sophisticatedcore.inventory.ContainerContents;
 import net.p3pp3rf1y.sophisticatedcore.settings.memory.MemorySettingsCategory;
 import net.p3pp3rf1y.sophisticatedcore.util.ItemBase;
 import net.p3pp3rf1y.sophisticatedcore.util.SimpleItemContent;
@@ -42,6 +47,7 @@ import net.p3pp3rf1y.sophisticatedstorage.item.StorageContentsTooltip;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageLinkedStorageResolver;
 import net.p3pp3rf1y.sophisticatedstorage.item.TankBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.client.ClientMovingStorageContentsTooltip;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.MovingStorageData;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModDataComponents;
 
@@ -52,6 +58,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import static net.p3pp3rf1y.sophisticatedstorage.block.DecorationTableBlockEntity.STORAGE_DECORATOR;
+import static net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.LOCKED;
 
 public abstract class MovingStorageItem extends ItemBase implements IStashStorageItem {
 	public MovingStorageItem(Properties properties) {
@@ -70,6 +77,11 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 	public static Optional<WoodType> getStorageItemWoodType(ItemStack stack) {
 		SimpleItemContent storageItemContents = stack.get(ModDataComponents.STORAGE_ITEM);
 		return storageItemContents == null ? Optional.empty() : WoodStorageBlockItem.getWoodType(storageItemContents);
+	}
+
+	public static Optional<String> getStorageItemWoodTypeName(ItemStack stack) {
+		SimpleItemContent storageItemContents = stack.get(ModDataComponents.STORAGE_ITEM);
+		return storageItemContents == null ? Optional.empty() : WoodStorageBlockItem.getWoodTypeName(storageItemContents);
 	}
 
 	public static Optional<Integer> getStorageItemMainColor(ItemStack stack) {
@@ -95,15 +107,15 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 
 	@Override
 	public void addCreativeTabItems(Consumer<ItemStack> itemConsumer) {
-		if (Config.COMMON.enabledItems.isItemEnabled(this)) {
+		if (Config.COMMON.disabledItems.isItemEnabled(this)) {
 			List<ItemStack> movingStorages = getBaseMovingStorageItems();
 			movingStorages.forEach(movingStorage -> {
 				itemConsumer.accept(
 						createWithStorage(movingStorage.copy(), WoodStorageBlockItem.setWoodType(new ItemStack(ModBlocks.BARREL_ITEM.get()), WoodType.SPRUCE)));
 				ItemStack limitedIStack = new ItemStack(ModBlocks.LIMITED_GOLD_BARREL_1_ITEM.get());
 				if (limitedIStack.getItem() instanceof ITintableBlockItem tintableBlockItem) {
-					tintableBlockItem.setMainColor(limitedIStack, DyeColor.YELLOW.getTextureDiffuseColor());
-					tintableBlockItem.setAccentColor(limitedIStack, DyeColor.LIME.getTextureDiffuseColor());
+					tintableBlockItem.setMainColor(limitedIStack, CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.YELLOW));
+					tintableBlockItem.setAccentColor(limitedIStack, CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.LIME));
 				}
 				itemConsumer.accept(createWithStorage(movingStorage.copy(), limitedIStack));
 				itemConsumer.accept(createWithStorage(movingStorage.copy(),
@@ -187,37 +199,46 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 
 	@Override
 	public StashResult getItemStashable(HolderLookup.Provider registries, ItemStack storageStack, ItemStack stack) {
-		if (getStorageItem(storageStack).has(net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+		SimpleItemContent storageItem = storageStack.getOrDefault(ModDataComponents.STORAGE_ITEM, SimpleItemContent.EMPTY);
+		if (stack.isEmpty() || storageItem.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT) || !(storageItem.getItem() instanceof ShulkerBoxItem)) {
 			return StashResult.NO_SPACE;
 		}
-		if (getStorageItemType(storageStack).map(item -> item instanceof ShulkerBoxItem).orElse(false)) {
-			MovingStorageWrapper wrapper = getMovingStorageWrapper(storageStack);
-
-			try (Transaction tx = Transaction.openRoot()) {
-				if (wrapper.getInventoryForUpgradeProcessing().insert(ItemResource.of(stack), stack.getCount(), tx) == 0) {
-					return StashResult.NO_SPACE;
-				}
-			}
-			if (wrapper.getInventoryHandler().getSlotTracker().getItems().contains(stack.getItem())
-					|| wrapper.getSettingsHandler().getTypeCategory(MemorySettingsCategory.class).matchesFilter(stack)) {
-				return StashResult.MATCH_AND_SPACE;
-			}
-
-			return StashResult.SPACE;
+		if (FMLEnvironment.getDist().isClient()) {
+			return MovingStorageItemClient.getItemStashable(storageStack, stack);
 		}
+		return getItemStashable(createPreview(storageStack), stack);
+	}
 
-		return StashResult.NO_SPACE;
+	public static MovingStorageWrapper createPreview(ItemStack storageStack) {
+		ItemStack inner = getStorageItem(storageStack);
+		MovingStorageData storageData = MovingStorageData.get();
+		ContainerContents contents = Optional.ofNullable(inner.get(ModCoreDataComponents.STORAGE_UUID)).flatMap(storageData::findContents)
+				.orElseGet(ContainerContents::new);
+		boolean locked = storageStack.getOrDefault(LOCKED, false);
+		return MovingStorageWrapper.fromStackForPreview(inner, contents, locked);
+	}
+
+	static StashResult getItemStashable(MovingStorageWrapper wrapper, ItemStack stack) {
+		try (Transaction tx = Transaction.openRoot()) {
+			if (wrapper.getInventoryForUpgradeProcessing().insert(ItemResource.of(stack), stack.getCount(), tx) == 0) {
+				return StashResult.NO_SPACE;
+			}
+		}
+		if (wrapper.getInventoryHandler().getSlotTracker().getItems().contains(stack.getItem())
+				|| wrapper.getSettingsHandler().getTypeCategory(MemorySettingsCategory.class).matchesFilter(stack)) {
+			return StashResult.MATCH_AND_SPACE;
+		}
+		return StashResult.SPACE;
 	}
 
 	public static MovingStorageWrapper getMovingStorageWrapper(ItemStack movingStorageStack) {
 		ItemStack storageItem = getStorageItem(movingStorageStack);
-		if (storageItem.has(net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+		if (storageItem.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
 			throw new IllegalArgumentException("Linked moving storage must resolve its canonical host instead of allocating ordinary contents");
 		}
 		MovingStorageWrapper wrapper = MovingStorageWrapper.fromStack(storageItem, () -> {
 		}, () -> movingStorageStack.set(ModDataComponents.STORAGE_ITEM, SimpleItemContent.copyOf(storageItem)), MovingStorageData::get,
-				() -> movingStorageStack.getOrDefault(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.LOCKED, false),
-				locked -> movingStorageStack.set(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.LOCKED, locked), upgrade -> true);
+				() -> movingStorageStack.getOrDefault(LOCKED, false), locked -> movingStorageStack.set(LOCKED, locked), upgrade -> true);
 		return wrapper;
 	}
 
@@ -226,9 +247,17 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 		if (inner.getItem() instanceof TankBlockItem) {
 			return 0;
 		}
-		if (inner.has(net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+		if (inner.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
 			return StorageLinkedStorageResolver.resolveServerCanonicalHost(inner)
 					.map(host -> host.getInventoryForUpgradeProcessing().insert(resource, amount, tx)).orElse(0);
+		}
+		UUID contentsUuid = inner.get(ModCoreDataComponents.STORAGE_UUID);
+		if (contentsUuid == null || MovingStorageData.get().findContents(contentsUuid).isEmpty()) {
+			try (Transaction preview = Transaction.open(tx)) {
+				if (createPreview(movingStorageStack).getInventoryForUpgradeProcessing().insert(resource, amount, preview) == 0) {
+					return 0;
+				}
+			}
 		}
 		MovingStorageWrapper wrapper = getMovingStorageWrapper(movingStorageStack);
 		if (wrapper.getContentsUuid().isEmpty()) {
@@ -245,16 +274,40 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 		}
 
 		ItemStack stackToStash = slot.getItem();
+		ItemStack inner = getStorageItem(stack);
+		IStorageWrapper destination;
+		if (inner.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+			if (player.level().isClientSide()) {
+				return false;
+			}
+			destination = StorageLinkedStorageResolver.resolveServerCanonicalHost(inner).orElse(null);
+			if (destination == null) {
+				return false;
+			}
+		} else {
+			destination = createPreview(stack);
+		}
 		int countToTake;
 		try (Transaction tx = Transaction.openRoot()) {
-			countToTake = stash(stack, ItemResource.of(stackToStash), stackToStash.getCount(), tx);
+			countToTake = destination.getInventoryForUpgradeProcessing().insert(ItemResource.of(stackToStash), stackToStash.getCount(), tx);
 		}
 		if (countToTake > 0) {
 			ItemStack taken = slot.safeTake(countToTake, countToTake, player);
 			if (!taken.isEmpty()) {
+				int stashed;
 				try (Transaction tx = Transaction.openRoot()) {
-					stash(stack, ItemResource.of(taken), taken.getCount(), tx);
-					tx.commit();
+					stashed = stash(stack, ItemResource.of(taken), taken.getCount(), tx);
+					if (stashed > 0) {
+						tx.commit();
+					}
+				}
+				ItemStack remainder = slot.safeInsert(taken.copyWithCount(taken.getCount() - stashed));
+				if (!remainder.isEmpty()) {
+					player.getInventory().placeItemBackInInventory(remainder, Prediction.SERVER_ONLY);
+				}
+				if (stashed > 0 && player.level().isClientSide()) {
+					MovingStorageItemClient.invalidateStashPreviews();
+					ClientMovingStorageContentsTooltip.clearPreview();
 				}
 				return true;
 			}
@@ -280,6 +333,10 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 				tx.commit();
 				carriedAccess.set(otherStack.copyWithCount(otherStack.getCount() - stashed));
 				slot.set(stack);
+				if (player.level().isClientSide()) {
+					MovingStorageItemClient.invalidateStashPreviews();
+					ClientMovingStorageContentsTooltip.clearPreview();
+				}
 				return true;
 			}
 		}
@@ -297,7 +354,7 @@ public abstract class MovingStorageItem extends ItemBase implements IStashStorag
 		}
 	}
 
-	static {
+	public static void registerDecorationTableDecorator() {
 		DecorationTableBlockEntity.registerItemDecorator(item -> item instanceof MovingStorageItem, new DecorationTableBlockEntity.IItemDecorator() {
 			@Override
 			public boolean supportsMaterials(ItemResource input) {

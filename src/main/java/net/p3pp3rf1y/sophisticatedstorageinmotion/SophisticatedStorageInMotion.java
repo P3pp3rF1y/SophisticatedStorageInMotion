@@ -52,7 +52,7 @@ public class SophisticatedStorageInMotion {
 	}
 
 	private static void setup(FMLCommonSetupEvent event) {
-		event.enqueueWork(ModItems::registerDispenseBehavior);
+		event.enqueueWork(MovingStorageItem::registerDecorationTableDecorator);
 		event.enqueueWork(() -> LinkedStorageEndpointAccessProviders.register((player, reference) -> {
 			ItemStack stack = reference.resolve(player);
 			return stack.getItem() instanceof MovingStorageItem ? MovingStorageItem.getStorageItem(stack) : ItemStack.EMPTY;

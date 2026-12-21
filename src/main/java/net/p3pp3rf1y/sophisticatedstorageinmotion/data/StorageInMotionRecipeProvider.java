@@ -19,6 +19,7 @@ import net.p3pp3rf1y.sophisticatedcore.crafting.ShapeBasedRecipeBuilder;
 import net.p3pp3rf1y.sophisticatedcore.crafting.ShapelessBasedRecipeBuilder;
 import net.p3pp3rf1y.sophisticatedcore.util.SimpleItemContent;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
+import net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.crafting.*;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModItems;
@@ -201,7 +202,7 @@ public class StorageInMotionRecipeProvider extends RecipeProvider {
 						MovingStorageTierUpgradeShapedRecipe.wrapper(new ItemStackTemplate(upgradedStorageItem, 1))))
 				.define('S', MovingStorageIngredient.of(movingStorageItem, storageItem).toVanilla()).define('M', material)
 				.unlockedBy("has_" + storageItemPath, has(storageItem))
-				.save(recipeOutput, SophisticatedStorageInMotion.getRegistryName(movingStorageItem.getKey().identifier().getPath() + "_with_" + storageItemPath
+				.save(recipeOutput, SophisticatedStorageInMotion.getRegistryName(movingStorageItem.key().identifier().getPath() + "_with_" + storageItemPath
 						+ "_to_" + BuiltInRegistries.ITEM.getKey(upgradedStorageItem).getPath()));
 	}
 
@@ -212,13 +213,12 @@ public class StorageInMotionRecipeProvider extends RecipeProvider {
 				.shapeless(items, movingStorageItem.value(), MovingStorageTierUpgradeShapelessRecipe.wrapper(new ItemStackTemplate(upgradedStorageItem, 1)))
 				.requires(MovingStorageIngredient.of(movingStorageItem, storageItem).toVanilla()).requires(Tags.Items.INGOTS_NETHERITE)
 				.unlockedBy("has_" + storageItemPath, has(storageItem))
-				.save(recipeOutput, SophisticatedStorageInMotion.getRegistryName(movingStorageItem.getKey().identifier().getPath() + "_with_" + storageItemPath
+				.save(recipeOutput, SophisticatedStorageInMotion.getRegistryName(movingStorageItem.key().identifier().getPath() + "_with_" + storageItemPath
 						+ "_to_" + BuiltInRegistries.ITEM.getKey(upgradedStorageItem).getPath()));
 	}
 
 	private static SimpleItemContent getWoodStorageContent(Item item, WoodType woodType) {
-		return SimpleItemContent.of(item, 1,
-				DataComponentPatch.builder().set(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.WOOD_TYPE.get(), woodType).build());
+		return SimpleItemContent.of(item, 1, DataComponentPatch.builder().set(ModDataComponents.WOOD_TYPE.get(), woodType.name()).build());
 	}
 
 	private static ItemStackTemplate getMovingStorageTemplate(Item movingStorageItem, WoodType boatWoodType, SimpleItemContent storageContent) {
@@ -227,7 +227,7 @@ public class StorageInMotionRecipeProvider extends RecipeProvider {
 			components.set(net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModDataComponents.STORAGE_ITEM.get(), storageContent);
 		}
 		if (boatWoodType != null) {
-			components.set(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.WOOD_TYPE.get(), boatWoodType);
+			components.set(ModDataComponents.WOOD_TYPE.get(), boatWoodType.name());
 		}
 		return new ItemStackTemplate(movingStorageItem, components.build());
 	}

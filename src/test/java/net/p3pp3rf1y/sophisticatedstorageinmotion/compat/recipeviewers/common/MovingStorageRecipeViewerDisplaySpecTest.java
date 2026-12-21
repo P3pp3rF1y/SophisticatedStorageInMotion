@@ -11,6 +11,7 @@ import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.CloseableResourceManager;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -334,8 +335,8 @@ class MovingStorageRecipeViewerDisplaySpecTest {
 	private static ItemStack generatedTintStack(Item item) {
 		ItemStack stack = new ItemStack(item);
 		if (item instanceof StorageBlockItem storageBlockItem) {
-			storageBlockItem.setMainColor(stack, DyeColor.YELLOW.getTextureDiffuseColor());
-			storageBlockItem.setAccentColor(stack, DyeColor.LIME.getTextureDiffuseColor());
+			storageBlockItem.setMainColor(stack, CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.YELLOW));
+			storageBlockItem.setAccentColor(stack, CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.LIME));
 		}
 		return stack;
 	}
@@ -343,8 +344,8 @@ class MovingStorageRecipeViewerDisplaySpecTest {
 	private static ItemStack singleColorTintStack(Item item) {
 		ItemStack stack = new ItemStack(item);
 		if (item instanceof StorageBlockItem storageBlockItem) {
-			storageBlockItem.setMainColor(stack, DyeColor.YELLOW.getTextureDiffuseColor());
-			storageBlockItem.setAccentColor(stack, DyeColor.YELLOW.getTextureDiffuseColor());
+			storageBlockItem.setMainColor(stack, CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.YELLOW));
+			storageBlockItem.setAccentColor(stack, CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.YELLOW));
 		}
 		return stack;
 	}

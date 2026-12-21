@@ -97,7 +97,7 @@ public class StorageBoatRenderer extends EntityRenderer<StorageBoat, BoatRenderS
 		StorageBlockRenderer.submitStorageBlock(renderState.partialTick, poseStack, submitNodeCollector, renderState.lightCoords, renderBlockEntity);
 		poseStack.popPose();
 
-		baseBoatRenderers.get(woodType).submit(renderState, poseStack, submitNodeCollector, cameraRenderState);
+		baseBoatRenderers.getOrDefault(woodType, baseBoatRenderers.get(WoodType.OAK)).submit(renderState, poseStack, submitNodeCollector, cameraRenderState);
 	}
 
 	@Override

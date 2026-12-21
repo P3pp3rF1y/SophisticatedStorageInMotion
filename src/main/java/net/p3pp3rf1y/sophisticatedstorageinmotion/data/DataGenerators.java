@@ -12,6 +12,6 @@ public class DataGenerators {
 	}
 
 	public static void gatherData(GatherDataEvent.Client evt) {
-		evt.createProvider(StorageInMotionModelProvider::new);
+		evt.addProvider(StorageInMotionModelProvider::new);
 	}
 }

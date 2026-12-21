@@ -27,7 +27,6 @@ import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 
 import java.util.*;
 
-//TODO after 1.22 remove support for legacy UUID deserialization via strings
 public class MovingStorageData extends SavedData implements IStorageSavedData {
 	private static final SavedDataType<MovingStorageData> TYPE = new SavedDataType<>(
 			Identifier.fromNamespaceAndPath(SophisticatedStorageInMotion.MOD_ID, "moving_storage_data"), MovingStorageData::new,
@@ -38,6 +37,8 @@ public class MovingStorageData extends SavedData implements IStorageSavedData {
 
 	private final Map<UUID, ContainerContents> movingStorageContents = new HashMap<>();
 	private final Set<UUID> updatedStorageSettingsFlags = new HashSet<>();
+	private long contentsRevision;
+	private final Map<UUID, Long> contentsRevisions = new HashMap<>();
 
 	private MovingStorageData(Map<UUID, ContainerContents> movingStorageContents) {
 		this.movingStorageContents.putAll(movingStorageContents);
@@ -60,11 +61,29 @@ public class MovingStorageData extends SavedData implements IStorageSavedData {
 	}
 
 	public ContainerContents getContents(UUID storageId) {
-		return movingStorageContents.computeIfAbsent(storageId, k -> new ContainerContents());
+		return movingStorageContents.computeIfAbsent(storageId, k -> {
+			contentsRevisions.put(storageId, ++contentsRevision);
+			return new ContainerContents();
+		});
 	}
 
 	public Optional<ContainerContents> findContents(UUID storageId) {
 		return Optional.ofNullable(movingStorageContents.get(storageId));
+	}
+
+	public long getContentsRevision() {
+		return contentsRevision;
+	}
+
+	public long getContentsRevision(UUID storageId) {
+		return contentsRevisions.getOrDefault(storageId, 0L);
+	}
+
+	public static void clearClientContents() {
+		clientStorageCopy.movingStorageContents.clear();
+		clientStorageCopy.updatedStorageSettingsFlags.clear();
+		clientStorageCopy.contentsRevisions.clear();
+		clientStorageCopy.contentsRevision++;
 	}
 
 	public static void moveToItemStorage(HolderLookup.Provider registries, ItemStack storageItem, UUID storageId) {
@@ -82,30 +101,38 @@ public class MovingStorageData extends SavedData implements IStorageSavedData {
 
 	public void removeStorageContents(UUID storageId) {
 		movingStorageContents.remove(storageId);
-		setDirty();
+		contentsRevisions.remove(storageId);
+		markChanged();
 	}
 
-	public void setContentsClient(UUID storageId, ContainerContents contents) {
+	public boolean setContentsClient(UUID storageId, ContainerContents contents) {
 		if (!movingStorageContents.containsKey(storageId)) {
 			movingStorageContents.put(storageId, contents);
 			updatedStorageSettingsFlags.add(storageId);
 		} else {
 			ContainerContents currentContents = movingStorageContents.get(storageId);
+			if (currentContents.matches(contents)) {
+				return false;
+			}
 			ContainerContents.SettingsData previousSettings = currentContents.settings().copy();
 			currentContents.reloadFrom(contents);
 			if (!currentContents.settings().equals(previousSettings)) {
 				updatedStorageSettingsFlags.add(storageId);
 			}
 		}
+		contentsRevisions.put(storageId, ++contentsRevision);
+		return true;
 	}
 
 	public void setContents(UUID storageId, ContainerContents contents) {
 		movingStorageContents.put(storageId, contents);
-		setDirty();
+		markChanged();
+		contentsRevisions.put(storageId, contentsRevision);
 	}
 
 	@Override
 	public void markChanged() {
+		contentsRevision++;
 		setDirty();
 	}
 

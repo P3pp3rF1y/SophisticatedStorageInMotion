@@ -1,10 +1,11 @@
 package net.p3pp3rf1y.sophisticatedstorageinmotion.item;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
@@ -25,12 +26,11 @@ import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart;
 import org.jspecify.annotations.Nullable;
 
 public class StorageMinecartItem extends MovingStorageItem {
-	public static final DispenseItemBehavior DISPENSE_ITEM_BEHAVIOR = new DefaultDispenseItemBehavior() {
-		private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
-
-		public ItemStack execute(BlockSource blockSource, ItemStack stack) {
+	public static final DispenseBehavior DISPENSE_ITEM_BEHAVIOR = new DispenseBehavior() {
+		@Override
+		public DispenseResult execute(BlockSource blockSource, ItemStack stack) {
 			if (!EntityStorageHolder.canInstall(getStorageItem(stack))) {
-				return stack;
+				return DispenseResult.success(stack);
 			}
 			Direction direction = blockSource.state().getValue(DispenserBlock.FACING);
 			ServerLevel serverlevel = blockSource.level();
@@ -45,12 +45,12 @@ public class StorageMinecartItem extends MovingStorageItem {
 				}
 			} else {
 				if (!blockstate.isAir()) {
-					return defaultDispenseItemBehavior.dispense(blockSource, stack);
+					return DropItemDispenseBehavior.INSTANCE.execute(blockSource, stack);
 				}
 
 				BlockState blockstate1 = serverlevel.getBlockState(blockpos.below());
 				if (!blockstate1.is(BlockTags.RAILS)) {
-					return defaultDispenseItemBehavior.dispense(blockSource, stack);
+					return DropItemDispenseBehavior.INSTANCE.execute(blockSource, stack);
 				}
 
 				if (direction != Direction.DOWN && getRailShape(blockstate1, serverlevel, blockpos.below()).isSlope()) {
@@ -63,14 +63,14 @@ public class StorageMinecartItem extends MovingStorageItem {
 			serverlevel.addFreshEntity(createMinecart(serverlevel, blockpos, slopeOffset, stack, null));
 			stack.shrink(1);
 
-			return stack;
+			return DispenseResult.success(stack);
 		}
 
 		private static RailShape getRailShape(BlockState state, ServerLevel level, BlockPos pos) {
 			Block block = state.getBlock();
 			RailShape railShape;
 			if (block instanceof BaseRailBlock baserailblock) {
-				railShape = baserailblock.getRailDirection(state, level, pos, null);
+				railShape = baserailblock.getRailShape(state, level, pos, null);
 			} else {
 				railShape = RailShape.NORTH_SOUTH;
 			}
@@ -78,10 +78,12 @@ public class StorageMinecartItem extends MovingStorageItem {
 			return railShape;
 		}
 
-		protected void playSound(BlockSource blockSource) {
-			blockSource.level().levelEvent(1000, blockSource.pos(), 0);
+		@Override
+		public MapCodec<? extends DispenseBehavior> codec() {
+			return DISPENSE_ITEM_CODEC;
 		}
 	};
+	public static final MapCodec<DispenseBehavior> DISPENSE_ITEM_CODEC = MapCodec.unit(DISPENSE_ITEM_BEHAVIOR);
 
 	public StorageMinecartItem(Properties properties) {
 		super(properties.stacksTo(1));
@@ -101,7 +103,7 @@ public class StorageMinecartItem extends MovingStorageItem {
 			}
 			if (level instanceof ServerLevel serverlevel) {
 				RailShape railshape = blockstate.getBlock() instanceof BaseRailBlock baseRailBlock
-						? baseRailBlock.getRailDirection(blockstate, level, blockpos, null)
+						? baseRailBlock.getRailShape(blockstate, level, blockpos, null)
 						: RailShape.NORTH_SOUTH;
 				double ascendingOffset = 0.0;
 				if (railshape.isSlope()) {

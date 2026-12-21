@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
@@ -36,6 +35,7 @@ import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageStackLifecycle
 import net.p3pp3rf1y.sophisticatedcore.util.InventoryHelper;
 import net.p3pp3rf1y.sophisticatedcore.util.SimpleItemContent;
 import net.p3pp3rf1y.sophisticatedstorage.SophisticatedStorage;
+import net.p3pp3rf1y.sophisticatedstorage.util.GenericWoodStorageHelper;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.client.gui.StorageInMotionTranslationHelper;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModEntities;
@@ -47,7 +47,7 @@ import java.util.Locale;
 
 public class StorageBoat extends ChestBoat implements IMovingStorageEntity {
 	static final EntityDataAccessor<ItemStack> DATA_STORAGE_ITEM = SynchedEntityData.defineId(StorageBoat.class, EntityDataSerializers.ITEM_STACK);
-	static final EntityDataAccessor<WoodType> DATA_WOOD_TYPE = SynchedEntityData.defineId(StorageBoat.class, ModEntities.WOOD_TYPE_SERIALIZER.get());
+	static final EntityDataAccessor<String> DATA_WOOD_TYPE = SynchedEntityData.defineId(StorageBoat.class, ModEntities.WOOD_TYPE_SERIALIZER.get());
 
 	private final EntityStorageHolder<StorageBoat> entityStorageHolder;
 
@@ -72,7 +72,7 @@ public class StorageBoat extends ChestBoat implements IMovingStorageEntity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_STORAGE_ITEM, ItemStack.EMPTY);
-		builder.define(DATA_WOOD_TYPE, WoodType.OAK);
+		builder.define(DATA_WOOD_TYPE, WoodType.OAK.name());
 	}
 
 	@Override
@@ -109,7 +109,7 @@ public class StorageBoat extends ChestBoat implements IMovingStorageEntity {
 	}
 
 	private ItemStack getDropStack() {
-		return StorageBoatItem.setWoodType(new ItemStack(ModItems.STORAGE_BOAT.get()), getWoodType());
+		return StorageBoatItem.setWoodTypeName(new ItemStack(ModItems.STORAGE_BOAT.get()), getWoodTypeName());
 	}
 
 	@Override
@@ -126,14 +126,14 @@ public class StorageBoat extends ChestBoat implements IMovingStorageEntity {
 	protected void addAdditionalSaveData(ValueOutput out) {
 		super.addAdditionalSaveData(out);
 		out.putChild("storageHolder", entityStorageHolder);
-		out.store("woodType", WoodType.CODEC, getWoodType());
+		out.putString("woodType", getWoodTypeName());
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput in) {
 		super.readAdditionalSaveData(in);
 		in.child("storageHolder").ifPresent(entityStorageHolder::deserialize);
-		entityData.set(DATA_WOOD_TYPE, in.read("woodType", WoodType.CODEC).orElse(WoodType.OAK));
+		setWoodTypeName(in.getStringOr("woodType", WoodType.OAK.name()));
 	}
 
 	@Override
@@ -162,11 +162,20 @@ public class StorageBoat extends ChestBoat implements IMovingStorageEntity {
 	}
 
 	public WoodType getWoodType() {
+		WoodType woodType = GenericWoodStorageHelper.getWoodTypeByName(getWoodTypeName());
+		return woodType == null ? WoodType.OAK : woodType;
+	}
+
+	public String getWoodTypeName() {
 		return entityData.get(DATA_WOOD_TYPE);
 	}
 
 	public void setWoodType(WoodType woodType) {
-		entityData.set(DATA_WOOD_TYPE, woodType);
+		setWoodTypeName(woodType.name());
+	}
+
+	public void setWoodTypeName(String woodTypeName) {
+		entityData.set(DATA_WOOD_TYPE, woodTypeName);
 	}
 
 	public boolean isRaft() {
@@ -247,7 +256,7 @@ public class StorageBoat extends ChestBoat implements IMovingStorageEntity {
 	}
 
 	@Override
-	public void chestVehicleDestroyed(DamageSource damageSource, ServerLevel level, Entity p_entity) {
+	public void chestVehicleDestroyed(DamageSource damageSource, ServerLevel level) {
 		// noop
 	}
 

@@ -149,10 +149,7 @@ public record MovingStorageTierUpgradeDisplayRecipe(Identifier id, RecipeHolder<
 
 	private static boolean matchesFocusedSource(ItemStack recipeSource, ItemStack queriedStack,
 			Function<ItemStack, Optional<PropertyBasedSubtypeInterpreter>> getSubtypeInterpreter) {
-		if (!ItemStack.isSameItem(recipeSource, queriedStack)) {
-			return false;
-		}
-		if (recipeSource.getItem() instanceof StorageBoatItem && StorageBoatItem.getWoodType(recipeSource) != StorageBoatItem.getWoodType(queriedStack)) {
+		if (!movingStorageItemAndBoatTypeMatch(recipeSource, queriedStack)) {
 			return false;
 		}
 
@@ -166,10 +163,7 @@ public record MovingStorageTierUpgradeDisplayRecipe(Identifier id, RecipeHolder<
 
 	private static boolean matchesFocusedResult(ItemStack recipeResult, ItemStack queriedStack,
 			Function<ItemStack, Optional<PropertyBasedSubtypeInterpreter>> getSubtypeInterpreter) {
-		if (!ItemStack.isSameItem(recipeResult, queriedStack)) {
-			return false;
-		}
-		if (recipeResult.getItem() instanceof StorageBoatItem && StorageBoatItem.getWoodType(recipeResult) != StorageBoatItem.getWoodType(queriedStack)) {
+		if (!movingStorageItemAndBoatTypeMatch(recipeResult, queriedStack)) {
 			return false;
 		}
 
@@ -191,20 +185,28 @@ public record MovingStorageTierUpgradeDisplayRecipe(Identifier id, RecipeHolder<
 								StorageBlockItem.getMainColorFromComponentHolder(queriedStorage))
 						&& Objects.equals(StorageBlockItem.getAccentColorFromComponentHolder(recipeStorage),
 								StorageBlockItem.getAccentColorFromComponentHolder(queriedStorage))
+						&& matchingTintedWoodIdentity(recipeStorage, queriedStorage)
 						&& MovingStorageItem.isStorageItemFlatTopBarrel(recipeStack) == MovingStorageItem.isStorageItemFlatTopBarrel(queriedStack)
 						&& (!(recipeStack.getItem() instanceof StorageBoatItem)
-								|| StorageBoatItem.getWoodType(recipeStack) == StorageBoatItem.getWoodType(queriedStack));
+								|| StorageBoatItem.getWoodTypeName(recipeStack).equals(StorageBoatItem.getWoodTypeName(queriedStack)));
 			}
-			return ItemStack.isSameItem(recipeStorage, queriedStorage) && WoodStorageBlockItem.getWoodType(recipeStorage).isEmpty()
+			return ItemStack.isSameItem(recipeStorage, queriedStorage) && WoodStorageBlockItem.getWoodTypeName(recipeStorage).isEmpty()
 					&& MovingStorageItem.isStorageItemFlatTopBarrel(recipeStack) == MovingStorageItem.isStorageItemFlatTopBarrel(queriedStack)
 					&& (!(recipeStack.getItem() instanceof StorageBoatItem)
-							|| StorageBoatItem.getWoodType(recipeStack) == StorageBoatItem.getWoodType(queriedStack));
+							|| StorageBoatItem.getWoodTypeName(recipeStack).equals(StorageBoatItem.getWoodTypeName(queriedStack)));
 		}
 		return ItemStack.isSameItem(recipeStorage, queriedStorage)
-				&& Objects.equals(MovingStorageItem.getStorageItemWoodType(recipeStack), MovingStorageItem.getStorageItemWoodType(queriedStack))
+				&& MovingStorageItem.getStorageItemWoodTypeName(recipeStack).equals(MovingStorageItem.getStorageItemWoodTypeName(queriedStack))
 				&& MovingStorageItem.isStorageItemFlatTopBarrel(recipeStack) == MovingStorageItem.isStorageItemFlatTopBarrel(queriedStack)
 				&& (!(recipeStack.getItem() instanceof StorageBoatItem)
-						|| StorageBoatItem.getWoodType(recipeStack) == StorageBoatItem.getWoodType(queriedStack));
+						|| StorageBoatItem.getWoodTypeName(recipeStack).equals(StorageBoatItem.getWoodTypeName(queriedStack)));
+	}
+
+	private static boolean matchingTintedWoodIdentity(ItemStack recipeStorage, ItemStack queriedStorage) {
+		Optional<String> recipeWood = WoodStorageBlockItem.getWoodTypeName(recipeStorage);
+		Optional<String> queriedWood = WoodStorageBlockItem.getWoodTypeName(queriedStorage);
+		return recipeWood.equals(queriedWood) || ((recipeWood.isEmpty() || WoodStorageBlockItem.getWoodType(recipeStorage).isPresent())
+				&& (queriedWood.isEmpty() || WoodStorageBlockItem.getWoodType(queriedStorage).isPresent()));
 	}
 
 	private static boolean isTintedStorage(ItemStack storageStack) {
@@ -286,7 +288,7 @@ public record MovingStorageTierUpgradeDisplayRecipe(Identifier id, RecipeHolder<
 
 	private static boolean movingStorageItemAndBoatTypeMatch(ItemStack recipeStack, ItemStack focusedStack) {
 		return ItemStack.isSameItem(recipeStack, focusedStack) && (!(recipeStack.getItem() instanceof StorageBoatItem)
-				|| StorageBoatItem.getWoodType(recipeStack) == StorageBoatItem.getWoodType(focusedStack));
+				|| StorageBoatItem.getWoodTypeName(recipeStack).equals(StorageBoatItem.getWoodTypeName(focusedStack)));
 	}
 
 	private Optional<CraftingDisplayVariant> focusTierSource(CraftingDisplayVariant variant, ItemStack focusedInput,

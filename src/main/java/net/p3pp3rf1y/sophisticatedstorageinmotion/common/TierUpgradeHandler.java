@@ -2,7 +2,9 @@ package net.p3pp3rf1y.sophisticatedstorageinmotion.common;
 
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -74,7 +76,10 @@ public class TierUpgradeHandler {
 		}
 		if (entity instanceof IMovingStorageEntity movingStorage && movingStorage.getStorageHolder().isLinkedStorage() && !player.level().isClientSide()
 				&& !movingStorage.getStorageHolder().isPrimaryLinkedStorage()) {
-			player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1, 0.7F);
+			if (player instanceof ServerPlayer serverPlayer) {
+				serverPlayer.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BASS, player.getSoundSource(), player.getX(), player.getY(),
+						player.getZ(), 1, 0.7F, player.getRandom().nextLong()));
+			}
 			player.sendOverlayMessage(StorageTranslationHelper.INSTANCE.translStatusMessage("tier_upgrade_main_linked_storage_only"));
 			event.setCanceled(true);
 			event.setCancellationResult(InteractionResult.FAIL);

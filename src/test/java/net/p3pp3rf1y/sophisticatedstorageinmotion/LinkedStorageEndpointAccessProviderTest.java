@@ -67,7 +67,7 @@ class LinkedStorageEndpointAccessProviderTest {
 		when(carrier.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)).thenReturn(endpoint);
 		boat = mock(ItemStack.class);
 		when(boat.getItem()).thenReturn(mock(MovingStorageItem.class));
-		when(menu.getSlot(0)).thenReturn(new Slot(new SimpleContainer(boat), 0, 0, 0));
+		when(menu.getSlot(0)).thenReturn(new Slot(new SimpleContainer(boat), 0, 0, 0, Slot.Section.CONTAINER));
 		reference = new ItemStackReference(menu.containerId, 0, "", "");
 	}
 
@@ -109,7 +109,7 @@ class LinkedStorageEndpointAccessProviderTest {
 
 	@Test
 	void resolveEndpointStackRejectsUnrelatedMenuItemWithoutSearchingNearbyEntities() {
-		when(menu.getSlot(0)).thenReturn(new Slot(new SimpleContainer(ItemStack.EMPTY), 0, 0, 0));
+		when(menu.getSlot(0)).thenReturn(new Slot(new SimpleContainer(ItemStack.EMPTY), 0, 0, 0, Slot.Section.CONTAINER));
 
 		ItemStack resolved = provider.resolveEndpointStack(player, reference);
 

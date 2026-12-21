@@ -35,7 +35,7 @@ public class MovingTankScreen extends TankScreen<MovingTankEntityContainerMenu> 
 	protected void extractBg(GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
 		super.extractBg(graphics, partialTicks, mouseX, mouseY);
 		getMenu().getEntity().filter(AbstractChestedHorse.class::isInstance).map(AbstractChestedHorse.class::cast)
-				.ifPresent(horse -> HorseInventoryPanel.render(graphics, horse, getHorseControlRectangle(), mouseX, mouseY));
+				.ifPresent(horse -> HorseInventoryPanel.render(graphics, horse, getHorseControlRectangle()));
 	}
 
 	public Rect2i getHorseControlRectangle() {

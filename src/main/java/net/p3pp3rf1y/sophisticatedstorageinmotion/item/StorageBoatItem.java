@@ -1,9 +1,11 @@
 package net.p3pp3rf1y.sophisticatedstorageinmotion.item;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
@@ -19,7 +21,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
-import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
@@ -27,6 +28,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.p3pp3rf1y.sophisticatedcore.util.SimpleItemContent;
 import net.p3pp3rf1y.sophisticatedstorage.SophisticatedStorage;
+import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
+import net.p3pp3rf1y.sophisticatedstorage.util.GenericWoodStorageHelper;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageBoat;
@@ -48,12 +51,11 @@ public class StorageBoatItem extends MovingStorageItem {
 			() -> Items.DARK_OAK_BOAT, WoodType.JUNGLE, () -> Items.JUNGLE_BOAT, WoodType.MANGROVE, () -> Items.MANGROVE_BOAT, WoodType.OAK,
 			() -> Items.OAK_BOAT, WoodType.PALE_OAK, () -> Items.PALE_OAK_BOAT, WoodType.SPRUCE, () -> Items.SPRUCE_BOAT);
 
-	public static final DefaultDispenseItemBehavior DISPENSE_ITEM_BEHAVIOR = new DefaultDispenseItemBehavior() {
-		private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
-
-		public ItemStack execute(BlockSource source, ItemStack stack) {
+	public static final DispenseBehavior DISPENSE_ITEM_BEHAVIOR = new DispenseBehavior() {
+		@Override
+		public DispenseResult execute(BlockSource source, ItemStack stack) {
 			if (!EntityStorageHolder.canInstall(getStorageItem(stack))) {
-				return stack;
+				return DispenseResult.success(stack);
 			}
 			Direction direction = source.state().getValue(DispenserBlock.FACING);
 			Level level = source.level();
@@ -66,11 +68,11 @@ public class StorageBoatItem extends MovingStorageItem {
 			StorageBoat boat = createBoat(level, null, stack, x, y, z);
 			boat.setYRot(direction.toYRot());
 			double yOffset;
-			if (boat.canBoatInFluid(level.getFluidState(blockpos))) {
+			if (boat.canBoatInFluid(level.getFluidState(blockpos).typeHolder())) {
 				yOffset = 1;
 			} else {
-				if (!level.getBlockState(blockpos).isAir() || !boat.canBoatInFluid(level.getFluidState(blockpos.below()))) {
-					return this.defaultDispenseItemBehavior.dispense(source, stack);
+				if (!level.getBlockState(blockpos).isAir() || !boat.canBoatInFluid(level.getFluidState(blockpos.below()).typeHolder())) {
+					return DropItemDispenseBehavior.INSTANCE.execute(source, stack);
 				}
 
 				yOffset = 0;
@@ -79,13 +81,15 @@ public class StorageBoatItem extends MovingStorageItem {
 			boat.setPos(x, y + yOffset, z);
 			level.addFreshEntity(boat);
 			stack.shrink(1);
-			return stack;
+			return DispenseResult.success(stack);
 		}
 
-		protected void playSound(BlockSource source) {
-			source.level().levelEvent(LevelEvent.SOUND_DISPENSER_DISPENSE, source.pos(), 0);
+		@Override
+		public MapCodec<? extends DispenseBehavior> codec() {
+			return DISPENSE_ITEM_CODEC;
 		}
 	};
+	public static final MapCodec<DispenseBehavior> DISPENSE_ITEM_CODEC = MapCodec.unit(DISPENSE_ITEM_BEHAVIOR);
 
 	public StorageBoatItem(Properties properties) {
 		super(properties.stacksTo(1));
@@ -102,12 +106,20 @@ public class StorageBoatItem extends MovingStorageItem {
 	}
 
 	public static WoodType getWoodType(ItemStack boatStack) {
-		return boatStack.getOrDefault(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.WOOD_TYPE.get(), WoodType.OAK);
+		WoodType woodType = GenericWoodStorageHelper.getWoodTypeByName(getWoodTypeName(boatStack));
+		return woodType == null ? WoodType.OAK : woodType;
+	}
+
+	public static String getWoodTypeName(ItemStack boatStack) {
+		return WoodStorageBlockItem.getWoodTypeName(boatStack).orElse(WoodType.OAK.name());
 	}
 
 	public static ItemStack setWoodType(ItemStack boatStack, WoodType type) {
-		boatStack.set(net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents.WOOD_TYPE.get(), type);
-		return boatStack;
+		return setWoodTypeName(boatStack, type.name());
+	}
+
+	public static ItemStack setWoodTypeName(ItemStack boatStack, String woodTypeName) {
+		return WoodStorageBlockItem.setWoodTypeName(boatStack, woodTypeName);
 	}
 
 	@Override
@@ -170,7 +182,7 @@ public class StorageBoatItem extends MovingStorageItem {
 		storageHolder.setStorageItemAndCustomNameFromMovingStorageStack(stack, true);
 		storageHolder.onPlace();
 
-		boat.setWoodType(getWoodType(stack));
+		boat.setWoodTypeName(getWoodTypeName(stack));
 		if (player != null) {
 			boat.setYRot(player.getYRot());
 		}

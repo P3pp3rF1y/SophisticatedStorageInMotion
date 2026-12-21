@@ -197,10 +197,10 @@ public class MovingStorageContainerMenu<T extends Entity & IMovingStorageEntity>
 			sendToServer(data -> data.putString(ACTION_TAG, "openSettings"));
 			return;
 		}
-		getStorageEntity().ifPresent(entity -> player.openMenu(
-				new SophisticatedMenuProvider((w, p, pl) -> instantiateSettingsContainerMenu(w, pl, entity.getId()),
-						Component.translatable(StorageTranslationHelper.INSTANCE.translGui("settings.title")), false),
-				buffer -> writeMenuData(buffer, player, entity.getId())));
+		getStorageEntity()
+				.ifPresent(entity -> player.openMenu(new SophisticatedMenuProvider((w, p, pl) -> instantiateSettingsContainerMenu(w, pl, entity.getId()),
+						Component.translatable(StorageTranslationHelper.INSTANCE.translGui("settings.title")), false,
+						buffer -> writeMenuData(buffer, player, entity.getId()))));
 	}
 
 	protected MovingStorageSettingsContainerMenu instantiateSettingsContainerMenu(int windowId, Player player, int entityId) {
