@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedstorageinmotion.crafting;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.Bootstrap;
@@ -10,28 +11,85 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.fml.config.IConfigSpec;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
+import net.p3pp3rf1y.sophisticatedstorage.Config;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModItems;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
+import java.lang.reflect.Constructor;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class MovingTankCraftingTest {
 	@BeforeAll
 	static void bootstrap() {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
+	}
+
+	@Test
+	void onDestroyStripsOnlyTheUnpackedTankInTheDroppedItem() throws ReflectiveOperationException {
+		loadCommonConfigWithoutPackingDrops();
+		try {
+			ItemStack live = tank(1);
+			ItemStack original = live.copy();
+			StorageMinecart minecart = minecartWithDropsEnabled(live);
+			EntityStorageHolder<StorageMinecart> holder = new EntityStorageHolder<>(minecart);
+			ArgumentCaptor<ItemStack> spawned = ArgumentCaptor.forClass(ItemStack.class);
+
+			holder.onDestroy();
+
+			verify(minecart).spawnAtLocation(spawned.capture());
+			ItemStack dropped = MovingStorageItem.getStorageItem(spawned.getValue());
+
+			assertTrue(spawned.getValue().is(ModItems.STORAGE_MINECART.get()));
+			assertEquals(live.get(ModCoreDataComponents.FLUID_CONTENTS), dropped.get(ModCoreDataComponents.FLUID_CONTENTS));
+			assertFalse(dropped.has(ModDataComponents.LOCKED));
+			assertFalse(dropped.has(ModDataComponents.TANK_FLUID_MEMORY));
+			assertTrue(ItemStack.isSameItemSameComponents(original, live));
+		} finally {
+			Config.COMMON_SPEC.acceptConfig(null);
+		}
+	}
+
+	private static void loadCommonConfigWithoutPackingDrops() throws ReflectiveOperationException {
+		CommentedConfig commonConfig = CommentedConfig.inMemory();
+		Config.COMMON_SPEC.correct(commonConfig);
+		Constructor<?> constructor = Class.forName("net.neoforged.fml.config.LoadedConfig").getDeclaredConstructor(CommentedConfig.class, Path.class,
+				ModConfig.class);
+		constructor.setAccessible(true);
+		Config.COMMON_SPEC.acceptConfig((IConfigSpec.ILoadedConfig) constructor.newInstance(commonConfig, null, null));
+		Config.COMMON.dropPacked.set(false);
+	}
+
+	private static StorageMinecart minecartWithDropsEnabled(ItemStack live) {
+		StorageMinecart minecart = mock(StorageMinecart.class);
+		Level level = mock(Level.class);
+		GameRules rules = mock(GameRules.class);
+		when(minecart.level()).thenReturn(level);
+		when(level.getGameRules()).thenReturn(rules);
+		when(rules.getBoolean(GameRules.RULE_DOENTITYDROPS)).thenReturn(true);
+		when(minecart.getStorageItem()).thenReturn(live);
+		when(minecart.getDropStack(any(ItemStack.class))).thenCallRealMethod();
+		return minecart;
 	}
 
 	@Test
@@ -288,6 +346,8 @@ class MovingTankCraftingTest {
 		tank.set(ModDataComponents.TANK_HEIGHT, height);
 		tank.set(ModCoreDataComponents.STORAGE_UUID, UUID.randomUUID());
 		tank.set(ModCoreDataComponents.FLUID_CONTENTS, SimpleFluidContent.copyOf(new FluidStack(Fluids.WATER, 12_000)));
+		tank.set(ModDataComponents.LOCKED, true);
+		tank.set(ModDataComponents.TANK_FLUID_MEMORY, SimpleFluidContent.copyOf(new FluidStack(Fluids.WATER, 1)));
 		return tank;
 	}
 
