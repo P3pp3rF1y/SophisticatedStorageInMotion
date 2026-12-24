@@ -87,8 +87,10 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Nullable
 	public IFluidHandler getExternalFluidHandler(@Nullable Direction side) {
-		if (!(entity.getStorageItem().getItem() instanceof TankBlockItem)
-				&& (!isLinkedStorageLinkCandidate() || !isLinkedStorage() || !(entity.level() instanceof ServerLevel))) {
+		if (entity.getStorageItem().getItem() instanceof TankBlockItem) {
+			return getTankFluidAccess(false);
+		}
+		if (!isLinkedStorageLinkCandidate() || !isLinkedStorage() || !(entity.level() instanceof ServerLevel)) {
 			return null;
 		}
 		IFluidHandler handler = getStorageWrapper().getFluidHandler().orElse(null);
@@ -305,6 +307,10 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 				MovingStorageData.get(storageId).removeStorageContents();
 				return ItemNBTHelper.cleanUpStack(finalStorageItem);
 			}).orElse(storageItem);
+		}
+		if (storageItem.getItem() instanceof TankBlockItem && !isPacked(storageItem)) {
+			storageItem = storageItem.copy();
+			TankItemContents.prepareDrop(storageItem);
 		}
 		ItemStack drop = entity.getDropStack(storageItem);
 		if (entity.hasCustomName()) {

@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedstorageinmotion.crafting;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -13,21 +14,28 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
+import net.p3pp3rf1y.sophisticatedstorage.Config;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageWrapper;
 import net.p3pp3rf1y.sophisticatedstorage.block.TankItemContents;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
+import net.p3pp3rf1y.sophisticatedstorage.settings.FluidMemorySettingsCategory;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.compat.recipeviewers.common.ForgeTestRegistries;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.EntityStorageHolder;
+import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModItems;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class MovingTankCraftingTest {
 	@BeforeAll
@@ -35,6 +43,45 @@ class MovingTankCraftingTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		ForgeTestRegistries.installMovingStorage();
+	}
+
+	@Test
+	void onDestroyStripsOnlyTheUnpackedTankInTheDroppedItem() {
+		CommentedConfig commonConfig = CommentedConfig.inMemory();
+		Config.COMMON_SPEC.correct(commonConfig);
+		Config.COMMON_SPEC.acceptConfig(commonConfig);
+		Config.COMMON.dropPacked.set(false);
+		try {
+			ItemStack live = tank(1);
+			ItemStack original = live.copy();
+			StorageMinecart minecart = minecartWithDropsEnabled(live);
+			EntityStorageHolder<StorageMinecart> holder = new EntityStorageHolder<>(minecart);
+			ArgumentCaptor<ItemStack> spawned = ArgumentCaptor.forClass(ItemStack.class);
+
+			holder.onDestroy();
+
+			verify(minecart).spawnAtLocation(spawned.capture());
+			ItemStack dropped = MovingStorageItem.getStorageItem(spawned.getValue());
+			assertTrue(spawned.getValue().is(ModItems.STORAGE_MINECART.get()));
+			assertEquals(live.getTag().getCompound("fluidContents"), dropped.getTag().getCompound("fluidContents"));
+			assertFalse(dropped.getTag().contains("locked"));
+			assertFalse(TankItemContents.read(dropped).getCompound(StorageWrapper.SETTINGS_TAG).contains(FluidMemorySettingsCategory.NAME));
+			assertTrue(ItemStack.isSameItemSameTags(original, live));
+		} finally {
+			Config.COMMON_SPEC.acceptConfig(null);
+		}
+	}
+
+	private static StorageMinecart minecartWithDropsEnabled(ItemStack live) {
+		StorageMinecart minecart = mock(StorageMinecart.class);
+		Level level = mock(Level.class);
+		GameRules rules = mock(GameRules.class);
+		when(minecart.level()).thenReturn(level);
+		when(level.getGameRules()).thenReturn(rules);
+		when(rules.getBoolean(GameRules.RULE_DOENTITYDROPS)).thenReturn(true);
+		when(minecart.getStorageItem()).thenReturn(live);
+		when(minecart.getDropStack(any(ItemStack.class))).thenCallRealMethod();
+		return minecart;
 	}
 
 	@Test
@@ -292,7 +339,11 @@ class MovingTankCraftingTest {
 		tank.getOrCreateTag().putUUID(StorageWrapper.UUID_TAG, UUID.randomUUID());
 		CompoundTag data = TankItemContents.read(tank);
 		data.getCompound(StorageWrapper.CONTENTS_TAG).getCompound("tankFluid").put("fluid", new FluidStack(Fluids.WATER, 12_000).writeToNBT(new CompoundTag()));
+		CompoundTag settings = new CompoundTag();
+		settings.put(FluidMemorySettingsCategory.NAME, FluidMemorySettingsCategory.writeIdentity(new FluidStack(Fluids.WATER, 1)));
+		data.put(StorageWrapper.SETTINGS_TAG, settings);
 		TankItemContents.write(tank, data);
+		TankItemContents.setFlag(tank, "locked", true);
 		return tank;
 	}
 
