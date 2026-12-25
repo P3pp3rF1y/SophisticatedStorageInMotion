@@ -91,8 +91,10 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 
 	@Nullable
 	public ResourceHandler<FluidResource> getExternalFluidHandler(@Nullable Direction side) {
-		if (!(entity.getStorageItem().getItem() instanceof TankBlockItem)
-				&& (!isLinkedStorageLinkCandidate() || !isLinkedStorage() || !(entity.level() instanceof ServerLevel))) {
+		if (entity.getStorageItem().getItem() instanceof TankBlockItem) {
+			return getTankFluidAccess(false);
+		}
+		if (!isLinkedStorageLinkCandidate() || !isLinkedStorage() || !(entity.level() instanceof ServerLevel)) {
 			return null;
 		}
 		IStorageFluidHandler handler = getStorageWrapper().getFluidHandler().orElse(null);
@@ -300,6 +302,10 @@ public class EntityStorageHolder<T extends Entity & IMovingStorageEntity> extend
 				MovingStorageData.get().removeStorageContents(storageId);
 			}
 			storageItem = ItemComponentHelper.cleanUpStack(storageItem);
+		}
+		if (storageItem.getItem() instanceof TankBlockItem && !WoodStorageBlockItem.isPacked(storageItem)) {
+			storageItem = storageItem.copy();
+			TankItemContents.prepareDrop(storageItem);
 		}
 		ItemStack drop = entity.getDropStack(storageItem);
 		if (entity.hasCustomName()) {

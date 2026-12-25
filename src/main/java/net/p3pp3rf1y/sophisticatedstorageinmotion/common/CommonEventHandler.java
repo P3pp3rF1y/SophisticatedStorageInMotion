@@ -67,7 +67,7 @@ public class CommonEventHandler {
 	private static void onTankContainerInteract(PlayerInteractEvent.EntityInteract event) {
 		if (!event.getLevel().isClientSide() && event.getTarget() instanceof IMovingStorageEntity moving
 				&& moving.getStorageItem().getItem() instanceof TankBlockItem && !moving.getStorageHolder().isPacked()) {
-			ResourceHandler<FluidResource> handler = moving.getStorageHolder().getExternalFluidHandler(null);
+			ResourceHandler<FluidResource> handler = moving.getStorageHolder().getTankFluidAccess(true);
 			if (handler != null && FluidUtil.interactWithFluidHandler(event.getEntity(), event.getHand(), event.getTarget().blockPosition(), handler, null)) {
 				event.setCanceled(true);
 				event.setCancellationResult(InteractionResult.SUCCESS);
