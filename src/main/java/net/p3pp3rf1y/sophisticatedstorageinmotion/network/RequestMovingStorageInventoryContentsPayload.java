@@ -7,26 +7,21 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
-import net.p3pp3rf1y.sophisticatedcore.network.ItemStackReference;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageWrapper;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.SophisticatedStorageInMotion;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.MovingStorageData;
-import net.p3pp3rf1y.sophisticatedstorageinmotion.item.MovingStorageItem;
 
 import java.util.UUID;
 
-public record RequestMovingStorageInventoryContentsPayload(UUID storageUuid, ItemStackReference itemReference) implements CustomPacketPayload {
+public record RequestMovingStorageInventoryContentsPayload(UUID storageUuid) implements CustomPacketPayload {
 	public static final Type<RequestMovingStorageInventoryContentsPayload> TYPE = new Type<>(
 			SophisticatedStorageInMotion.getRL("request_moving_storage_inventory_contents"));
 	public static final StreamCodec<ByteBuf, RequestMovingStorageInventoryContentsPayload> STREAM_CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC,
-			RequestMovingStorageInventoryContentsPayload::storageUuid, ItemStackReference.STREAM_CODEC,
-			RequestMovingStorageInventoryContentsPayload::itemReference, RequestMovingStorageInventoryContentsPayload::new);
+			RequestMovingStorageInventoryContentsPayload::storageUuid, RequestMovingStorageInventoryContentsPayload::new);
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
@@ -37,17 +32,8 @@ public record RequestMovingStorageInventoryContentsPayload(UUID storageUuid, Ite
 		if (!(context.player() instanceof ServerPlayer player)) {
 			return;
 		}
-		ItemStack stack = payload.itemReference.resolve(player);
-		if (!(stack.getItem() instanceof MovingStorageItem)) {
-			return;
-		}
-		ItemStack storageItem = MovingStorageItem.getStorageItem(stack);
-		if (storageItem.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)
-				|| !payload.storageUuid.equals(storageItem.get(ModCoreDataComponents.STORAGE_UUID))) {
-			return;
-		}
-		CompoundTag baseContentsTag = MovingStorageData.get(payload.storageUuid).getContents();
-		if (!baseContentsTag.contains(StorageWrapper.CONTENTS_TAG)) {
+		CompoundTag baseContentsTag = MovingStorageData.findPreviewContents(player.serverLevel(), payload.storageUuid).orElse(null);
+		if (baseContentsTag == null || !baseContentsTag.contains(StorageWrapper.CONTENTS_TAG)) {
 			return;
 		}
 		CompoundTag contentsTag = baseContentsTag.getCompound(StorageWrapper.CONTENTS_TAG);
@@ -63,8 +49,6 @@ public record RequestMovingStorageInventoryContentsPayload(UUID storageUuid, Ite
 		}
 		CompoundTag newBaseContentsTag = new CompoundTag();
 		newBaseContentsTag.put(StorageWrapper.CONTENTS_TAG, inventoryContents);
-		if (context.player() instanceof ServerPlayer serverPlayer) {
-			PacketDistributor.sendToPlayer(serverPlayer, new MovingStorageContentsPayload(payload.storageUuid, newBaseContentsTag));
-		}
+		PacketDistributor.sendToPlayer(player, new MovingStorageContentsPayload(payload.storageUuid, newBaseContentsTag));
 	}
 }
