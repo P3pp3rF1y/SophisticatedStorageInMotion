@@ -10,7 +10,6 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.client.render.ClientStorageContentsTooltipBase;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
-import net.p3pp3rf1y.sophisticatedcore.network.ItemStackReference;
 import net.p3pp3rf1y.sophisticatedcore.util.SimpleItemContent;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.entity.MovingStorageData;
 import net.p3pp3rf1y.sophisticatedstorageinmotion.init.ModDataComponents;
@@ -87,8 +86,7 @@ public class ClientMovingStorageContentsTooltip extends ClientStorageContentsToo
 	@Override
 	protected void sendInventorySyncRequest(UUID uuid) {
 		if (Minecraft.getInstance().player != null) {
-			ItemStackReference.find(Minecraft.getInstance().player, movingStorage)
-					.ifPresent(reference -> ClientPacketDistributor.sendToServer(new RequestMovingStorageInventoryContentsPayload(uuid, reference)));
+			ClientPacketDistributor.sendToServer(new RequestMovingStorageInventoryContentsPayload(uuid));
 		}
 	}
 }
