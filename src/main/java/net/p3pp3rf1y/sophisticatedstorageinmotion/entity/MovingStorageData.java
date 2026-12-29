@@ -34,6 +34,12 @@ public class MovingStorageData extends SavedData implements IStorageSavedData {
 	private MovingStorageData() {
 	}
 
+	public static Optional<CompoundTag> findPreviewContents(ServerLevel level, UUID storageId) {
+		ServerLevel overworld = level.getServer().getLevel(Level.OVERWORLD);
+		MovingStorageData data = overworld.getDataStorage().get(MovingStorageData::load, SAVED_DATA_PREFIX + storageId);
+		return data == null || data.toRemove ? Optional.empty() : Optional.of(data.getContents());
+	}
+
 	public static MovingStorageData get(UUID storageId) {
 		if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
 			MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -110,6 +116,7 @@ public class MovingStorageData extends SavedData implements IStorageSavedData {
 
 	public void setContents(CompoundTag contents) {
 		movingStorageContents = contents;
+		toRemove = false;
 		setDirty();
 	}
 
